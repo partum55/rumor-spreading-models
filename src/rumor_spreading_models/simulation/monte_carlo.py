@@ -1,78 +1,86 @@
+"""Batches of Gillespie runs on a shared time grid (model_specification.md 6)."""
+
+from dataclasses import dataclass
+
 import numpy as np
-import pandas as pd
 
-from rumor_spreading_models.models import Intervention, ModelParams
-from rumor_spreading_models.simulation.stochastic import RunResult, gillespie
-
-
-def _run_rngs(seed: int, n_runs: int) -> list[np.random.Generator]:
-    # one independent stream per run, so run i does not depend on n_runs
-    return [
-        np.random.default_rng(s) for s in np.random.SeedSequence(seed).spawn(n_runs)
-    ]
+from rumor_spreading_models.models.params import ModelParams
+from rumor_spreading_models.simulation.stochastic import RunResult, simulate
 
 
-def run_many(
-    params: ModelParams,
-    *,
-    n_runs: int,
-    seed: int,
-    intervention: Intervention | None = None,
-    early_threshold: float = 0.05,
-) -> pd.DataFrame:
-    """One row per run with parameters, seed and the outputs of spec section 7.
+@dataclass(frozen=True)
+class MonteCarloResult:
+    """All runs of one batch: trajectories on a shared grid plus per-run summaries."""
 
-    `early` marks runs where fewer than early_threshold of the people ever heard
-    the rumor. Without forgetting (delta = 0) it is expected to stay False.
-    """
-    rows = []
-    for run, rng in enumerate(_run_rngs(seed, n_runs)):
-        result = gillespie(params, rng=rng, intervention=intervention, record=False)
-        rows.append(
-            {
-                "model": params.model,
-                "N": params.N,
-                "beta": params.beta,
-                "alpha": params.alpha,
-                "rho": params.rho,
-                "k": params.k,
-                "delta": params.delta,
-                "p": params.p,
-                "seed": seed,
-                "run": run,
-                "r_inf": result.r_inf,
-                "heard": result.heard,
-                "s_peak": result.s_peak,
-                "t_s_peak": result.t_s_peak,
-                "t_end": result.t_end,
-                "early": result.heard < early_threshold,
-            }
-        )
-    return pd.DataFrame(rows)
+    params: ModelParams
+    n_people: int
+    k: int
+    seeds: np.ndarray  # (n_runs,) seed of each run, to rerun any single one
+    t: np.ndarray  # (n_grid,) shared time grid
+    fractions: np.ndarray  # (n_runs, 3, n_grid): I, S, R shares on the grid
+    r_inf: np.ndarray  # (n_runs,) final share who heard the rumor
+    s_max: np.ndarray  # (n_runs,)
+    t_peak: np.ndarray  # (n_runs,)
+    t_end: np.ndarray  # (n_runs,)
+
+    @property
+    def mean(self) -> np.ndarray:
+        """Mean I, S, R shares over runs, shape (3, n_grid)."""
+        return self.fractions.mean(axis=0)
+
+    @property
+    def std(self) -> np.ndarray:
+        """Standard deviation of I, S, R shares over runs, shape (3, n_grid)."""
+        return self.fractions.std(axis=0)
 
 
-def on_grid(result: RunResult, grid: np.ndarray) -> np.ndarray:
-    """Fractions (3, n_grid) on a common time grid.
+def fractions_on_grid(run: RunResult, grid: np.ndarray) -> np.ndarray:
+    """I, S, R shares of one run at the grid times, shape (3, n_grid).
 
     The state is constant between events, so each grid point takes the last
-    state at or before it (step interpolation), model_specification.md section 6.
+    state at or before it (step interpolation, not linear). Past the end of
+    the run the final state holds.
     """
-    index = np.searchsorted(result.t, grid, side="right") - 1
-    return result.n[:, index] / result.params.N
+    idx = np.searchsorted(run.t, grid, side="right") - 1
+    counts = np.stack([run.n_ignorants, run.n_spreaders, run.n_stiflers])
+    return counts[:, idx] / run.n_people
 
 
-def sample_trajectories(
+def run_monte_carlo(
     params: ModelParams,
     *,
+    n_people: int,
+    k: int = 1,
     n_runs: int,
     seed: int,
-    grid: np.ndarray,
-    intervention: Intervention | None = None,
-) -> np.ndarray:
-    """All runs on one grid, shape (n_runs, 3, n_grid); average over axis 0."""
-    return np.stack(
-        [
-            on_grid(gillespie(params, rng=rng, intervention=intervention), grid)
-            for rng in _run_rngs(seed, n_runs)
-        ]
+    n_grid: int = 500,
+) -> MonteCarloResult:
+    """Run n_runs independent trajectories with seeds seed, seed + 1, ...
+
+    The grid spans 0 to the latest end time over all runs.
+    With k = 1 the start time of the rumor is random, so the mean trajectory
+    is smeared out; compare it with the ODE only when k grows with n_people.
+    """
+    if n_runs < 1:
+        raise ValueError(f"n_runs must be >= 1, got {n_runs}")
+    if n_grid < 2:
+        raise ValueError(f"n_grid must be >= 2, got {n_grid}")
+
+    # default_rng hashes each seed through SeedSequence, so consecutive
+    # integer seeds still give independent streams
+    seeds = np.arange(seed, seed + n_runs)
+    runs = [simulate(params, n_people=n_people, k=k, seed=int(s)) for s in seeds]
+    t_end = np.array([run.t_end for run in runs])
+    grid = np.linspace(0.0, t_end.max(), n_grid)
+    return MonteCarloResult(
+        params=params,
+        n_people=n_people,
+        k=k,
+        seeds=seeds,
+        t=grid,
+        fractions=np.stack([fractions_on_grid(run, grid) for run in runs]),
+        r_inf=np.array([run.r_inf for run in runs]),
+        s_max=np.array([run.s_max for run in runs]),
+        t_peak=np.array([run.t_peak for run in runs]),
+        t_end=t_end,
     )

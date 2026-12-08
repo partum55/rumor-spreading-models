@@ -1,29 +1,17 @@
-STOICHIOMETRY = (
-    (-1, 1, 0),  # S calls I: transmission
-    (0, -1, 1),  # S calls S or R: the caller becomes R
-    (0, -1, 1),  # forgetting S -> R
-)  # changes of (n_I, n_S, n_R), model_specification.md section 5
+"""Maki–Thompson mean-field equations.
+
+See mathematical_foundation.md and model_specification.md section 6.
+"""
+
+import numpy as np
 
 
-def rhs(
-    y: tuple[float, float, float], beta: float, alpha: float, delta: float
-) -> list[float]:
-    """Mean-field MT for fractions, mathematical_foundation.md (MT)."""
-    i, s, r = y
-    return [
-        -beta * i * s,
-        beta * i * s - alpha * s * (s + r) - delta * s,
-        alpha * s * (s + r) + delta * s,
-    ]
+def rhs_mt(t: float, y: np.ndarray, beta: float, alpha: float) -> list[float]:
+    """Right-hand side of dI/dt, dS/dt, dR/dt for fractions y = (I, S, R).
 
-
-def propensities(
-    n: tuple[int, int, int], n_total: int, beta: float, alpha: float, delta: float
-) -> tuple[float, ...]:
-    """Exact event rates, without the approximation n_S - 1 ~ n_S."""
-    n_i, n_s, n_r = n
-    return (
-        beta * n_s * n_i / n_total,
-        alpha * n_s * (n_s - 1 + n_r) / n_total,
-        delta * n_s,
-    )
+    `t` is unused but required by `scipy.integrate.solve_ivp`.
+    """
+    i_frac, s_frac, r_frac = y
+    spread = beta * i_frac * s_frac
+    stifle = alpha * s_frac * (s_frac + r_frac)
+    return [-spread, spread - stifle, stifle]

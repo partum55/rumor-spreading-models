@@ -1,31 +1,14 @@
-STOICHIOMETRY = (
-    (-1, 1, 0),  # S meets I (either one called)
-    (0, -2, 2),  # two S meet: both become R
-    (0, -1, 1),  # S meets R (either one called)
-    (0, -1, 1),  # forgetting S -> R
-)  # changes of (n_I, n_S, n_R), model_specification.md section 5
+"""Daley–Kendall mean-field equations (model_specification.md section 6)."""
+
+import numpy as np
+
+from rumor_spreading_models.models.maki_thompson import rhs_mt
 
 
-def rhs(
-    y: tuple[float, float, float], beta: float, alpha: float, delta: float
-) -> list[float]:
-    """Mean-field DK: meetings count in both directions (x2), forgetting does not."""
-    i, s, r = y
-    return [
-        -2 * beta * i * s,
-        2 * beta * i * s - 2 * alpha * s * (s + r) - delta * s,
-        2 * alpha * s * (s + r) + delta * s,
-    ]
+def rhs_dk(t: float, y: np.ndarray, beta: float, alpha: float) -> list[float]:
+    """Right-hand side for fractions y = (I, S, R).
 
-
-def propensities(
-    n: tuple[int, int, int], n_total: int, beta: float, alpha: float, delta: float
-) -> tuple[float, ...]:
-    """Exact event rates; a_2 = 0 when n_S <= 1."""
-    n_i, n_s, n_r = n
-    return (
-        2 * beta * n_s * n_i / n_total,
-        alpha * n_s * (n_s - 1) / n_total,
-        2 * alpha * n_s * n_r / n_total,
-        delta * n_s,
-    )
+    Under our call-counting convention every DK rate is twice the MT rate,
+    so the DK solution at time t equals the MT solution at time 2t.
+    """
+    return [2 * rate for rate in rhs_mt(t, y, beta, alpha)]
