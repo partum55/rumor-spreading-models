@@ -5,6 +5,7 @@ from rumor_spreading_models.analysis.equilibria import r_inf_limit, s_max_limit
 from rumor_spreading_models.analysis.invariants import first_integral
 from rumor_spreading_models.models.params import ModelParams
 from rumor_spreading_models.simulation.ode import S_STOP, solve_ode
+from rumor_spreading_models.simulation.stochastic import simulate
 
 MT = ModelParams("MT", beta=1.0, alpha=1.0)
 DK = ModelParams("DK", beta=1.0, alpha=1.0)
@@ -69,3 +70,85 @@ def test_dk_and_mt_share_peak_and_final_size(field: str) -> None:
 def test_ode_rejects_invalid_s0(s0: float) -> None:
     with pytest.raises(ValueError):
         solve_ode(MT, s0=s0)
+
+
+# --- Gillespie SSA ---
+
+BOTH = [MT, DK]
+
+
+@pytest.mark.parametrize("params", BOTH)
+def test_ssa_conserves_population(params: ModelParams) -> None:
+    run = simulate(params, n_people=500, seed=1)
+    total = run.n_ignorants + run.n_spreaders + run.n_stiflers
+    assert (total == 500).all()
+
+
+@pytest.mark.parametrize("params", BOTH)
+def test_ssa_counts_non_negative(params: ModelParams) -> None:
+    run = simulate(params, n_people=500, seed=1)
+    counts = np.stack([run.n_ignorants, run.n_spreaders, run.n_stiflers])
+    assert (counts >= 0).all()
+
+
+@pytest.mark.parametrize("params", BOTH)
+def test_ssa_moves_only_forward(params: ModelParams) -> None:
+    # I -> S -> R only: ignorants never grow, stiflers never shrink
+    run = simulate(params, n_people=500, seed=1)
+    assert (np.diff(run.n_ignorants) <= 0).all()
+    assert (np.diff(run.n_stiflers) >= 0).all()
+
+
+@pytest.mark.parametrize(("params", "allowed"), [(MT, {1, -1}), (DK, {1, -1, -2})])
+def test_ssa_spreader_jumps_match_event_table(
+    params: ModelParams, allowed: set[int]
+) -> None:
+    run = simulate(params, n_people=500, seed=1)
+    assert set(np.diff(run.n_spreaders).tolist()) <= allowed
+
+
+@pytest.mark.parametrize("params", BOTH)
+def test_ssa_ends_without_spreaders(params: ModelParams) -> None:
+    run = simulate(params, n_people=500, seed=1)
+    assert run.n_spreaders[-1] == 0
+
+
+@pytest.mark.parametrize("params", BOTH)
+def test_ssa_first_event_is_transmission(params: ModelParams) -> None:
+    # a lone spreader has nobody to stifle it, so the rumor cannot die at once
+    run = simulate(params, n_people=500, k=1, seed=7)
+    assert run.n_spreaders[1] == 2
+
+
+def test_ssa_same_seed_same_run() -> None:
+    first = simulate(MT, n_people=300, seed=42)
+    second = simulate(MT, n_people=300, seed=42)
+    np.testing.assert_array_equal(first.t, second.t)
+
+
+def test_ssa_different_seed_different_run() -> None:
+    first = simulate(MT, n_people=300, seed=42)
+    second = simulate(MT, n_people=300, seed=43)
+    assert not np.array_equal(first.n_spreaders, second.n_spreaders)
+
+
+@pytest.mark.parametrize("params", BOTH)
+def test_ssa_final_size_near_limit(params: ModelParams) -> None:
+    # fluctuations of the final share are O(1/sqrt(N)) (sudbury1985proportion)
+    run = simulate(params, n_people=20_000, k=1, seed=3)
+    assert run.r_inf == pytest.approx(r_inf_limit(params.rho), abs=0.02)
+
+
+@pytest.mark.parametrize("params", BOTH)
+def test_ssa_peak_time_near_ode(params: ModelParams) -> None:
+    # k proportional to N, so the ODE limit applies (kurtz1970solutions);
+    # also checks the DK time scale, which is half of MT
+    run = simulate(params, n_people=20_000, k=200, seed=5)
+    ode = solve_ode(params, s0=200 / 20_000)
+    assert run.t_peak == pytest.approx(ode.t_peak, rel=0.1)
+
+
+@pytest.mark.parametrize(("n_people", "k"), [(1, 1), (10, 0), (10, 11)])
+def test_ssa_rejects_invalid_sizes(n_people: int, k: int) -> None:
+    with pytest.raises(ValueError):
+        simulate(MT, n_people=n_people, k=k, seed=0)
