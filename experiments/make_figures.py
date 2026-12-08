@@ -26,6 +26,7 @@ from rumor_spreading_models.simulation.network import simulate_network  # noqa: 
 from rumor_spreading_models.simulation.ode import solve_ode  # noqa: E402
 from rumor_spreading_models.visualization.network import (  # noqa: E402
     plot_network_final_sizes,
+    plot_network_rho_sweep,
 )
 from rumor_spreading_models.visualization.parameter_maps import (  # noqa: E402
     plot_elasticity,
@@ -201,6 +202,41 @@ def network_final_sizes() -> None:
     )
 
 
+def network_rho_sweep() -> None:
+    # does the gap to mean-field depend on rho? same graphs as figure 08
+    n_people, n_runs = 1_000, 30
+    mc_rho = np.array([0.5, 1.0, 2.0, 3.0, 5.0])
+    graphs = {
+        "ER": nx.erdos_renyi_graph(n_people, 10 / 999, seed=SEED),
+        "малий світ": nx.watts_strogatz_graph(n_people, 10, 0.1, seed=SEED),
+        "BA": nx.barabasi_albert_graph(n_people, 5, seed=SEED),
+    }
+    # mean over all runs, early extinctions included: the expected reach
+    graph_means = {
+        name: np.array(
+            [
+                np.mean(
+                    [simulate_network(mt(rho), g, seed=s).r_inf for s in range(n_runs)]
+                )
+                for rho in mc_rho
+            ]
+        )
+        for name, g in graphs.items()
+    }
+    sweep = sweep_rho(np.linspace(0.1, 5, 100))
+    fig = plot_network_rho_sweep(sweep.rho, sweep.r_inf, mc_rho, graph_means)
+    save(
+        "16_network_rho_sweep",
+        fig,
+        mc_rho=mc_rho,
+        names=np.array(list(graph_means)),
+        means=np.stack(list(graph_means.values())),
+        n_people=n_people,
+        n_runs=n_runs,
+        graph_seed=SEED,
+    )
+
+
 def main() -> None:
     FIGURES.mkdir(exist_ok=True)
     RESULTS.mkdir(exist_ok=True)
@@ -213,6 +249,7 @@ def main() -> None:
     final_size_hist()
     spread_by_n()
     network_final_sizes()
+    network_rho_sweep()
 
 
 if __name__ == "__main__":

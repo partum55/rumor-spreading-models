@@ -132,9 +132,9 @@ def early_extinction() -> dict[str, float]:
                 sizes.append(pd.DataFrame({"model": model, "heard": mc.r_inf}))
     data, size_frame = pd.DataFrame(rows), pd.concat(sizes)
     _write(data, "10_early_extinction")
-    _write(size_frame, "10_final_size_n1000")
+    _write(size_frame, "10b_final_size_n1000")
     _save(plot_early_extinction(data), "10_early_extinction")
-    _save(plot_final_size_by_model(size_frame, exact), "10_final_size_by_model")
+    _save(plot_final_size_by_model(size_frame, exact), "10b_final_size_by_model")
     numbers = {"r_inf_formula": exact}
     for _, row in data[data["N"] == 1000].iterrows():
         for key in ("early", "mean_major", "sd_major", "sd_all", "sd_sqrt_n"):

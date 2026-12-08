@@ -40,3 +40,29 @@ def plot_network_final_sizes(
     ax.set_ylim(-0.02, 1.02)
     ax.grid(axis="x", visible=False)
     return fig
+
+
+# one marker per graph instead of extra hues: the I/S/R colors keep their meaning
+MARKERS = ("o", "s", "^", "D")
+
+
+def plot_network_rho_sweep(
+    rho: np.ndarray,
+    mean_field: np.ndarray,
+    mc_rho: np.ndarray,
+    graph_means: dict[str, np.ndarray],
+) -> Figure:
+    """Mean final share against rho on several graphs and the mean-field curve."""
+    fig, ax = plt.subplots(figsize=(8, 4.8))
+    # curves meet near 1 at large rho, so a legend instead of end labels
+    ax.plot(rho, mean_field, color=COLORS["R"], linewidth=2.5, label="mean-field")
+    for marker, (name, means) in zip(MARKERS, graph_means.items(), strict=False):
+        ax.plot(
+            mc_rho, means, marker=marker, color=TEXT, linewidth=1.2, ms=7, label=name
+        )
+    ax.legend(loc="lower right")
+    ax.set_xlabel("ρ = β/α (безрозмірний)")
+    ax.set_ylabel("R∞, частка тих, хто дізнався")
+    ax.set_ylim(0, 1.02)
+    ax.set_xlim(0, rho[-1])
+    return fig

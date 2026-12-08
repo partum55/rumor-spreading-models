@@ -24,6 +24,7 @@ from rumor_spreading_models.simulation.network import (  # noqa: E402
 from rumor_spreading_models.simulation.ode import solve_ode  # noqa: E402
 from rumor_spreading_models.visualization.network import (  # noqa: E402
     plot_network_final_sizes,
+    plot_network_rho_sweep,
 )
 from rumor_spreading_models.visualization.parameter_maps import (  # noqa: E402
     plot_elasticity,
@@ -132,3 +133,15 @@ def test_animate_spread_lasts_frames_plus_hold_at_the_given_fps(tmp_path: Path) 
 def test_animate_spread_rejects_a_single_frame(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="n_frames"):
         _small_spread(tmp_path, n_frames=1)
+
+
+def test_network_rho_sweep_one_line_per_graph_plus_mean_field() -> None:
+    rho = np.array([0.5, 1.0])
+    fig = plot_network_rho_sweep(
+        SWEEP.rho, SWEEP.r_inf, rho, {"ER": rho / 2, "BA": rho / 3}
+    )
+    ax = fig.axes[0]
+    assert len(ax.get_lines()) == 3
+    assert to_hex(ax.get_lines()[0].get_color()) == COLORS["R"]
+    assert ax.get_xlabel() and ax.get_ylabel()
+    plt.close(fig)
