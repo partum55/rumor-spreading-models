@@ -28,9 +28,15 @@ python3 -m http.server -d app 8000    # потім відкрити http://local
 перевіряє `node app/world.test.mjs` (повний граф, ρ = 1 і ρ = 3, середня частка тих, хто дізнався, проти кореня
 $R_\infty = 1 - e^{-(1+\rho)R_\infty}$). Цей тест запускає і `uv run pytest`.
 
-## Розгортання на Cloudflare Pages
+## Розгортання на Cloudflare
 
-1. Pages → Create → підключити цей репозиторій на GitHub.
-2. Build command: `python3 scripts/build_app.py`. Build output directory: `app`.
-3. Custom domain: окремий піддомен, наприклад `rumor.<твій домен>`.
-4. Піддомен не повинен потрапляти під застосунок Cloudflare Access (той, що пускає лише одну пошту). Інакше сайт відкриється тільки тобі.
+Сайт живе на `rumor-spreading.partum55.me` (Workers зі статичними файлами, налаштування в `wrangler.jsonc` у корені).
+Оновити після змін:
+
+```sh
+python3 scripts/build_app.py   # свіжа копія пакета в app/py/
+wrangler deploy                # вантажить app/ (службові файли виключає app/.assetsignore)
+```
+
+Один раз треба `npm i -g wrangler` і `wrangler login`. Піддомен не повинен потрапляти під застосунок Cloudflare Access (той, що
+пускає лише одну пошту), інакше сайт відкриється тільки власнику.

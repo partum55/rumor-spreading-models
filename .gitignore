@@ -228,3 +228,9 @@ __marimo__/
 
 # generated copy of the package for the web app
 app/py/
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+!.env.example

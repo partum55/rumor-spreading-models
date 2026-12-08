@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rumor-spreading",
+  "compatibility_date": "2026-12-03",
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": "app"
+  },
+  "routes": [
+    { "pattern": "rumor-spreading.partum55.me", "custom_domain": true }
+  ]
+}
