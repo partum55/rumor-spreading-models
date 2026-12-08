@@ -1,7 +1,7 @@
 [project]
 name = "rumor-spreading-models"
 version = "0.1.0"
-description = "Add your description here"
+description = "Mathematical analysis and simulation of rumor spreading models (Daley–Kendall, Maki–Thompson)"
 readme = "README.md"
 authors = [
     { name = "Nazar", email = "partumyt@gmail.com" }
@@ -31,3 +31,6 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N", "SIM", "RET", "BLE", "PIE", "ANN"]
