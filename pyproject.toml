@@ -34,3 +34,7 @@ dev = [
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "N", "SIM", "RET", "BLE", "PIE", "ANN"]
+
+[tool.ruff]
+# code blocks in research docs are illustrations, not project code
+extend-exclude = ["*.md"]
