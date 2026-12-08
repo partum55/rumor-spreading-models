@@ -1,0 +1,43 @@
+experiment,name,value
+early_extinction,early_DK_N1000,2.0
+early_extinction,early_MT_N1000,0.0
+early_extinction,early_times_n_DK_N100,0.63
+early_extinction,early_times_n_MT_N100,0.01
+early_extinction,mean_major_DK_N1000,0.7966464585834334
+early_extinction,mean_major_MT_N1000,0.7964894
+early_extinction,r_inf_formula,0.7968121300200202
+early_extinction,sd_all_DK_N1000,0.023678750541475804
+early_extinction,sd_all_MT_N1000,0.016338655941526975
+early_extinction,sd_major_DK_N1000,0.017566718880619777
+early_extinction,sd_major_MT_N1000,0.016338655941526975
+early_extinction,sd_sqrt_n_DK_N1000,0.55550842678642
+early_extinction,sd_sqrt_n_MT_N1000,0.516673666810681
+forgetting,max_deviation_in_se,1.0757249579467185
+forgetting,share_between_modes,0.0
+intervention,heard_alpha_tc2,0.7316220713406016
+intervention,heard_alpha_tc2_delta0.5,0.624344063177649
+intervention,heard_beta_tc2,0.7316220713405392
+intervention,heard_beta_tc2_delta0.5,0.40181557616311164
+intervention,heard_no_intervention,0.9801726093867803
+intervention,max_abs_diff_levers_delta0,2.0483614804334138e-13
+intervention,t_peak,2.812592150196216
+kurtz,loglog_slope,-0.5057763785750294
+prebunk,heard_rho2_p0,0.9404834378283684
+prebunk,heard_rho2_p0.5,0.2968964013428338
+prebunk,p_star_rho1,0.5
+prebunk,p_star_rho2,0.6666666666666667
+prebunk,p_star_rho4,0.8
+sensitivity,scaling_heard_spread,1.0702549957386509e-13
+sensitivity,scaling_t_peak_rel_spread,1.4246753602666235e-11
+sensitivity,sobol_s1_alpha_$S_{\max}$,0.0
+sensitivity,sobol_s1_alpha_час піку $t_{peak}$,0.2923304136950926
+sensitivity,"sobol_s1_alpha_частка, що дізналась",0.0
+sensitivity,sobol_s1_d_$S_{\max}$,0.1368471361841752
+sensitivity,sobol_s1_d_час піку $t_{peak}$,0.0030353574850589204
+sensitivity,"sobol_s1_d_частка, що дізналась",0.05709753486137129
+sensitivity,sobol_s1_rho_$S_{\max}$,0.8587435425383717
+sensitivity,sobol_s1_rho_час піку $t_{peak}$,0.4615188767653376
+sensitivity,"sobol_s1_rho_частка, що дізналась",0.9100801477548991
+sensitivity,sobol_s1_s0_$S_{\max}$,-0.0007527790580292071
+sensitivity,sobol_s1_s0_час піку $t_{peak}$,0.08072149062791957
+sensitivity,"sobol_s1_s0_частка, що дізналась",-0.0038251504059656893

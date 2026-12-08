@@ -1,111 +1,82 @@
+"""Shares of I, S, R over time: ODE panels and Monte Carlo runs against the ODE."""
+
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
 from matplotlib.figure import Figure
 
-from rumor_spreading_models.visualization import COLORS, LABELS
+from rumor_spreading_models.simulation.monte_carlo import MonteCarloResult
+from rumor_spreading_models.simulation.ode import OdeResult
+from rumor_spreading_models.visualization.style import (
+    COLORS,
+    MUTED,
+    NAMES,
+    SHARE_LABEL,
+    TAU_LABEL,
+    TEXT,
+    TIME_LABEL,
+    label_line_end,
+)
 
 
-def plot_compartments(data: pd.DataFrame) -> Figure:
-    """Columns rho, t, I, S, R; one panel per rho."""
-    rhos = sorted(data["rho"].unique())
+def _tau(res: OdeResult) -> np.ndarray:
+    # tau = alpha t for MT and 2 alpha t for DK (mathematical_foundation.md)
+    scale = 2.0 if res.params.model == "DK" else 1.0
+    return res.t * res.params.alpha * scale
+
+
+def plot_ode_panels(results: list[OdeResult], *, tau_max: float) -> Figure:
+    """One panel per run (usually per rho), I, S, R against dimensionless time."""
     fig, axes = plt.subplots(
-        1, len(rhos), figsize=(4 * len(rhos), 3.4), sharey=True, squeeze=False
+        1, len(results), sharey=True, figsize=(4.2 * len(results), 4), squeeze=False
     )
-    for ax, rho in zip(axes[0], rhos, strict=True):
-        part = data[data["rho"] == rho]
-        for group in "ISR":
-            ax.plot(part["t"], part[group], color=COLORS[group], label=LABELS[group])
-        ax.set_title(rf"$\rho = {rho:g}$")
-        ax.set_xlabel(r"час $\tau = \alpha t$ (безрозмірний)")
-    axes[0, 0].set_ylabel("частка населення")
-    handles, labels = axes[0, 0].get_legend_handles_labels()
-    fig.subplots_adjust(bottom=0.26)  # room under the axis labels for the legend
-    fig.legend(handles, labels, loc="lower center", ncol=3)
-    return fig
-
-
-def plot_trajectories_vs_ode(runs: pd.DataFrame, ode: pd.DataFrame) -> Figure:
-    """runs: model, run, t, I, S, R; ode: model, t, I, S, R. One panel per model."""
-    models = sorted(runs["model"].unique())
-    fig, axes = plt.subplots(
-        1, len(models), figsize=(5.2 * len(models), 3.6), sharey=True, squeeze=False
-    )
-    for ax, model in zip(axes[0], models, strict=True):
-        for _, one in runs[runs["model"] == model].groupby("run"):
-            for group in "ISR":
-                ax.plot(one["t"], one[group], color=COLORS[group], alpha=0.15, lw=0.8)
-        curve = ode[ode["model"] == model]
-        for group in "ISR":
-            ax.plot(curve["t"], curve[group], color="black", ls="--", lw=1.4)
-        ax.set_title(model)
-        ax.set_xlabel(r"час $t$ (одиниці $1/\alpha$)")
-    axes[0, 0].set_ylabel("частка населення")
-    axes[0, 0].plot([], [], color="black", ls="--", label="рівняння (ODE)")
-    axes[0, 0].plot([], [], color=COLORS["S"], alpha=0.5, label="запуски Гіллеспі")
-    axes[0, 0].legend(loc="center right")
-    return fig
-
-
-def plot_final_size_hist(runs: pd.DataFrame, exact: float) -> Figure:
-    """runs: model, heard. Histogram of major outbreaks; early extinctions counted."""
-    fig, ax = plt.subplots(figsize=(5.6, 3.6))
-    major = runs["heard"] > 0.5 * exact
-    bins = np.linspace(
-        runs.loc[major, "heard"].min(), runs.loc[major, "heard"].max(), 40
-    )
-    for model, color in zip(("MT", "DK"), ("#4C78A8", "#F58518"), strict=True):
-        mine = runs["model"] == model
-        early, total = int((mine & ~major).sum()), int(mine.sum())
-        ax.hist(
-            runs.loc[mine & major, "heard"],
-            bins=bins,
-            alpha=0.55,
-            color=color,
-            label=f"{model} (згасли рано: {early} з {total})",
+    for ax, res in zip(axes[0], results, strict=True):
+        tau = _tau(res)
+        shown = tau <= tau_max
+        for key, share in (("I", res.i_frac), ("S", res.s_frac), ("R", res.r_frac)):
+            ax.plot(tau[shown], share[shown], color=COLORS[key])
+        for key, share in (("I", res.i_frac), ("R", res.r_frac)):
+            label_line_end(ax, tau[shown][-1], share[shown][-1], key)
+        # S ends at 0 next to I for large rho, so label it at its peak instead
+        peak = int(np.argmax(res.s_frac))
+        ax.annotate(
+            "S",
+            (tau[peak], res.s_frac[peak]),
+            xytext=(0, 6),
+            textcoords="offset points",
+            ha="center",
+            color=TEXT,
+            fontsize=11,
         )
-    ax.axvline(exact, color="black", ls="--", label=r"$R_\infty$ з рівняння")
-    ax.set_xlabel("частка тих, хто дізнався чутку")
-    ax.set_ylabel("кількість запусків")
-    ax.legend(fontsize=8)
+        ax.set_title(f"ρ = {res.params.rho:g}")
+        ax.set_xlabel(TAU_LABEL)
+        ax.set_xlim(0, tau_max)
+    axes[0][0].set_ylabel(SHARE_LABEL)
+    axes[0][0].set_ylim(0, 1.02)
+    handles = [plt.Line2D([], [], color=COLORS[k], label=NAMES[k]) for k in COLORS]
+    fig.legend(handles=handles, loc="lower center", ncol=3, bbox_to_anchor=(0.5, 1.0))
     return fig
 
 
-def plot_convergence(data: pd.DataFrame, slope: float) -> Figure:
-    """data: N, err_mean, err_sd. Mean sup-norm distance to the ODE vs N."""
-    fig, ax = plt.subplots(figsize=(5.2, 3.8))
-    ax.errorbar(data["N"], data["err_mean"], yerr=data["err_sd"], fmt="o-", capsize=3)
-    ref = data["err_mean"].iloc[0] * np.sqrt(data["N"].iloc[0] / data["N"])
-    ax.plot(data["N"], ref, color="gray", ls="--", label=r"$N^{-1/2}$")
-    ax.set_xscale("log")
-    ax.set_yscale("log")
-    ax.set_xlabel("розмір популяції $N$")
-    ax.set_ylabel(r"$\mathbb{E}\,\sup_t \|X_N(t) - x(t)\|_\infty$")
-    ax.set_title(f"нахил у log-log: {slope:.2f}")
+def plot_mc_vs_ode(
+    batch: MonteCarloResult, ode: OdeResult, *, n_shown: int = 40
+) -> Figure:
+    """Spreader share: single Gillespie runs, their mean and the ODE solution."""
+    fig, ax = plt.subplots(figsize=(8, 4.5))
+    for run in batch.fractions[:n_shown]:
+        ax.plot(batch.t, run[1], color=COLORS["S"], alpha=0.15, linewidth=1)
+    ax.plot(
+        batch.t, batch.mean[1], color=TEXT, linestyle="--", label="середнє запусків"
+    )
+    ax.plot(ode.t, ode.s_frac, color=COLORS["S"], label="ODE (mean-field)")
+    ax.plot([], [], color=COLORS["S"], alpha=0.4, linewidth=1, label="окремі запуски")
+    ax.set_xlim(0, batch.t[-1])
+    ax.set_xlabel(TIME_LABEL)
+    ax.set_ylabel("частка поширювачів S")
+    ax.set_title(
+        f"{batch.params.model}, N = {batch.n_people}, k = {batch.k}, "
+        f"{batch.fractions.shape[0]} запусків",
+        color=MUTED,
+        fontsize=11,
+    )
     ax.legend()
-    return fig
-
-
-def plot_clt(data: pd.DataFrame) -> Figure:
-    """data: model, N, sd_sqrt_n, early_times_n, early_se_times_n (Poisson error)."""
-    fig, axes = plt.subplots(1, 2, figsize=(10, 3.6))
-    for model, part in data.groupby("model"):
-        axes[0].plot(part["N"], part["sd_sqrt_n"], "o-", label=model)
-        axes[1].errorbar(
-            part["N"],
-            part["early_times_n"],
-            yerr=part["early_se_times_n"],
-            fmt="o-",
-            capsize=3,
-            label=model,
-        )
-    axes[0].set_ylabel(r"$\sqrt{N}\cdot\mathrm{sd}$ частки, що дізналась")
-    axes[0].set_title("розкид великих спалахів $\\sim N^{-1/2}$")
-    axes[1].set_ylabel(r"частка раннього згасання $\times\, N$")
-    axes[1].set_title("раннє згасання $\\sim 1/N$ (DK)")
-    for ax in axes:
-        ax.set_xscale("log")
-        ax.set_ylim(bottom=0)
-        ax.set_xlabel("розмір популяції $N$")
-        ax.legend()
     return fig

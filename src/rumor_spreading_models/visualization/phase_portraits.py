@@ -1,36 +1,41 @@
+"""Phase portrait in the (I, S) triangle with the line of equilibria S = 0."""
+
 import matplotlib.pyplot as plt
-import numpy as np
 from matplotlib.figure import Figure
 
+from rumor_spreading_models.simulation.ode import OdeResult
+from rumor_spreading_models.visualization.style import COLORS, MUTED, TEXT
 
-def plot_phase_portrait(
-    rho: float,
-    i_grid: np.ndarray,  # (n, n) meshgrid of I
-    s_grid: np.ndarray,  # (n, n) meshgrid of S
-    field: tuple[np.ndarray, np.ndarray],  # (di, ds), NaN outside the triangle
-    h: np.ndarray,  # (n, n) first integral H
-    trajectories: list[np.ndarray],  # each (2, n_points): I, S
-) -> Figure:
-    """Triangle D in the (I, S) plane: field, level lines of H, trajectories."""
-    fig, ax = plt.subplots(figsize=(5.6, 5.0))
-    di, ds = field
-    norm = np.hypot(di, ds)
-    ax.quiver(i_grid, s_grid, di / norm, ds / norm, color="lightgray", pivot="mid")
-    ax.contour(i_grid, s_grid, h, levels=14, colors="#999999", linewidths=0.6)
-    for path in trajectories:
-        ax.plot(path[0], path[1], color="#222222", lw=1.6)
-        ax.plot(path[0, 0], path[1, 0], "o", color="#222222", ms=4)
-    threshold = 1 / (1 + rho)
-    ax.axvline(
-        threshold, color="black", ls="--", lw=1, label=r"ізокліна $I = 1/(1+\rho)$"
+
+def plot_phase_portrait(results: list[OdeResult]) -> Figure:
+    """Trajectories for one rho from several s0; stable and unstable equilibria.
+
+    Equilibria (I*, 0) are stable for I* < 1/(1 + rho) and unstable above it;
+    S peaks where trajectories cross I = 1/(1 + rho).
+    """
+    rho = results[0].params.rho
+    i_crit = 1 / (1 + rho)
+    fig, ax = plt.subplots(figsize=(6, 5.5))
+    ax.plot([0, 1], [1, 0], color=MUTED, linewidth=1)  # boundary I + S = 1
+    ax.axvline(i_crit, color=MUTED, linestyle=":", linewidth=1.5)
+    ax.annotate(
+        "пік S: I = 1/(1+ρ)",
+        (i_crit, 0.95),
+        xytext=(6, 0),
+        textcoords="offset points",
+        color=MUTED,
+        fontsize=10,
     )
-    ax.plot([0, threshold], [0, 0], color="#222222", lw=4, label="стійкі рівноваги")
-    ax.plot([threshold, 1], [0, 0], color="#B279A2", lw=4, label="нестійкі рівноваги")
-    ax.plot([0, 1], [1, 0], color="black", lw=1)
-    ax.set_xlim(0, 1.02)
-    ax.set_ylim(0, 1.02)
-    ax.set_xlabel("$I$ (необізнані)")
-    ax.set_ylabel("$S$ (поширювачі)")
-    ax.set_title(rf"фазовий портрет, $\rho = {rho:g}$")
-    ax.legend(loc="upper right", fontsize=8)
+    for res in results:
+        ax.plot(res.i_frac, res.s_frac, color=COLORS["S"])
+        ax.plot(res.i_frac[0], res.s_frac[0], "o", color=COLORS["S"], markersize=8)
+    ax.plot([0, i_crit], [0, 0], color=TEXT, linewidth=4, solid_capstyle="butt")
+    ax.plot([i_crit, 1], [0, 0], color=TEXT, linewidth=2, linestyle="--")
+    ax.annotate("стійкі рівноваги", (i_crit / 2, 0.035), ha="center", fontsize=10)
+    ax.annotate("нестійкі", ((1 + i_crit) / 2, 0.035), ha="center", fontsize=10)
+    ax.set_xlim(0, 1)
+    ax.set_ylim(-0.01, 1)
+    ax.set_xlabel("частка тих, хто не чув, I")
+    ax.set_ylabel("частка поширювачів, S")
+    ax.set_title(f"ρ = {rho:g}, старт з I + S = 1")
     return fig

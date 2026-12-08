@@ -5,9 +5,9 @@
 `research/relevance.md`, `research/references.bib` (20 джерел), код: ODE, Gillespie, Монте-Карло,
 симуляція на мережах, sensitivity analysis (похідні, еластичності, OAT), розширення моделі (забування $\delta$,
 prebunking $p$, втручання $t_c$), аналітика (перший інтеграл з $\delta$, $R_\infty$ через Lambert W з будь-якого стану,
-$S_{\max}$, поріг prebunking, власні значення), глобальна чутливість (Sobol). Модулі `visualization/` і `experiments.py`
-(E1–E10) працюють: `uv run rumor-spreading-models` дає усі CSV і фігури за ~3 хв. Порожні: `analytical_analysis.md`, `computational_experiments.md`,
-`literature_review.md`, `report/main.md`.
+$S_{\max}$, поріг prebunking, власні значення), глобальна чутливість (Sobol), 8 графіків ядра (`experiments/make_figures.py`,
+`figures/01`–`08`) і 6 розширених (`uv run rumor-spreading-models`, `figures/09`–`14`). Порожні: `analytical_analysis.md`,
+`computational_experiments.md`, `literature_review.md`, `report/main.md`.
 
 Порядок відповідає вагам у рубриці. Зроблене відмічаємо тут.
 
@@ -32,14 +32,14 @@ $S_{\max}$, поріг prebunking, власні значення), глобал�
       Знахідка з E4: у DK раннє згасання все ж можливе. Коли $n_S = 2$, зустріч двох поширювачів робить обох $R$
       (ймовірність порядку $1/N$; 1 запуск з 1000 при $N = 1000$, $\rho = 1$). У MT при $k = 1$ цього немає.
       Через цей один запуск розкид DK у сирих даних виглядав удвічі більшим (0.030 проти 0.016); без нього обидва $\approx 0.017$.
-      E6 підтвердив: у DK частка раннього згасання $\approx 0.5/N$, у MT практично нуль. Розкид великих спалахів
+      `early_extinction` підтвердив: у DK частка раннього згасання $\approx 0.5/N$, у MT практично нуль. Розкид великих спалахів
       рахуємо окремо від ранніх згасань.
 - [ ] Вивести $\approx 0.5/N$ для DK (ймовірність порядку $\alpha/(\beta N)$ на кроці з $n_S = 2$) або сформулювати як чисельний факт.
-- [ ] Вивести $P_{\text{ext}} = \delta/\beta$ з процесу народження-загибелі (E7: у межах 1.1 SE для $\delta/\beta \le 0.6$;
+- [ ] Вивести $P_{\text{ext}} = \delta/\beta$ з процесу народження-загибелі (`forgetting`: у межах 1.1 SE для $\delta/\beta \le 0.6$;
       близько до 1 при скінченному $N$ межа «раннє/пізнє» розмивається).
 - [ ] Вивести, що важелі $\beta/4$ і $\alpha\times 4$ збігаються при $\delta = 0$ (залежить лише від $\rho'$) і розходяться при $\delta > 0$
-      ($\kappa' = (\alpha' + \beta')/(\alpha' + \delta)$); числа E9: при $t_c = 2$ 40.2% проти 62.4%.
-- [ ] Вивести $\alpha$ як чистий масштаб часу: $R_\infty$ і $S_{\max}$ не залежать від $\alpha$ при фіксованих $\rho$, $d$ (E10: індекс Соболя 0,
+      ($\kappa' = (\alpha' + \beta')/(\alpha' + \delta)$); числа `intervention`: при $t_c = 2$ 40.2% проти 62.4%.
+- [ ] Вивести $\alpha$ як чистий масштаб часу: $R_\infty$ і $S_{\max}$ не залежать від $\alpha$ при фіксованих $\rho$, $d$ (`sensitivity`: індекс Соболя 0,
       перевірка масштабування $(\beta, \alpha, \delta) \to c(\beta, \alpha, \delta)$ збігається до $10^{-13}$).
       З забуванням $\delta$: ймовірність згасання $\delta/\beta$ (процес розгалуження), поріг $\beta > \delta$.
 - [ ] Пояснити, чому на мережах раннє згасання є: той, хто передав чутку, сусід нового поширювача.
@@ -71,18 +71,22 @@ $S_{\max}$, поріг prebunking, власні значення), глобал�
 - [x] `analysis/sensitivity.py` (Maryna): похідні $dR_\infty/d\rho$ (теорема про неявну функцію), $dS_{\max}/d\rho$,
       еластичності, перебір $\rho$, OAT по $\beta$, $\alpha$, $s_0$ через ODE, розкид $R_\infty$ за $N$ (Монте-Карло).
 - [x] `analysis/global_sensitivity.py`: Sobol (Saltelli, Jansen, перевірений на Ishigami) і OAT по $(\rho, \alpha, s_0, d)$.
-      Для $R_\infty$ і $S_{\max}$ $\alpha$ нічого не дає (тільки $\rho$), але для часу піку дає: це показує E10.
-- [x] `analysis/stability.py`: `reduced_rhs` (дві змінні, безрозмірна форма) для фазового портрета.
-- [x] E1–E10 запущені, результати в `results/data` і `results/figures`. Ключові числа в `results/data/key_numbers.csv`.
-- [x] E6: розкид великих спалахів $\sqrt{N}\,\mathrm{sd} \approx 0.52$ (MT) і $0.55$–$0.57$ (DK), раннє згасання окремо:
+      Для $R_\infty$ і $S_{\max}$ $\alpha$ нічого не дає (тільки $\rho$), але для часу піку дає: це показує `14_sensitivity`.
+- [x] Фазовий портрет обійшовся без `rhs_reduced`: траєкторії з `solve_ode` при різних $s_0$ (вони ж лінії рівня $H$).
+- [x] `analysis/stability.py`: `reduced_rhs`, якобіан, власні значення (перевірені проти скінченних різниць).
+- [x] Розширені експерименти `experiments.py` (`kurtz`, `early_extinction`, `forgetting`, `prebunk`, `intervention`, `sensitivity`)
+      у стилі `visualization/style.py`: CSV у `results/09`–`14`, фігури `figures/09`–`14`, числа в `results/key_numbers.csv`.
+- [x] `early_extinction`: розкид великих спалахів $\sqrt{N}\,\mathrm{sd} \approx 0.52$ (MT) і $0.55$–$0.57$ (DK), раннє згасання окремо:
       DK $\approx 0.5/N$ (126 з 20 000 при $N = 100$), MT 2 з 20 000 при $N = 100$ і жодного далі.
-- [ ] Експерименти на мережах (E11) і GIF (E12) поверх `simulation/network.py`; поки в `experiments.py` їх немає.
+- [x] Мережі (ER, малий світ, BA проти mean-field): `figures/08_network_final_sizes.png` (Maryna).
+- [ ] GIF поширення на графі (демо для слайда) поверх `simulation/network.py`.
 - [ ] Smoke-тест для `experiments.py` (один швидкий експеримент з малим числом запусків), щоб CLI не ламався непомітно.
 - [x] `simulation/network.py`: точна симуляція на рівні людей на будь-якому графі `networkx`, MT і DK.
       Повний граф збігається з mean-field; на розріджених графах чутку дізнається менше людей.
 - [ ] Експерименти на мережах: Erdős–Rényi, Barabási–Albert, малий світ проти mean-field при різних $\rho$.
 - [x] `tests/`: перевірки з розділу 8 специфікації і з `.claude/rules/python.md` для ODE, Gillespie і Монте-Карло.
-- [ ] `visualization/`: усі модулі порожні, див. розділ 4.
+- [x] `visualization/` (тільки малює) і `experiments/make_figures.py` (рахує, пише `results/*.npz` з параметрами і seed,
+      малює `figures/*.png`). Перегенерувати: `uv run python experiments/make_figures.py`, ~11 с.
 - [x] Прибрати порожні `__init__.py` (підпакети працюють як namespace packages).
 - [ ] Прибрати зайве: `sympy`, `plotly`, Jupyter, якщо не знадобляться. `main()` вже не заглушка (запуск експериментів),
       `pandas` використовується для CSV в `experiments.py`, тож лишаються, якщо не домовимось інакше.
@@ -92,8 +96,8 @@ $S_{\max}$, поріг prebunking, власні значення), глобал�
 | Ключове слово | Стан |
 |---|---|
 | rumor spreading, compartmental models, Daley–Kendall, Maki–Thompson, ISS | покриті в `mathematical_foundation.md` |
-| mean-field approximation | слово є, аналізу немає (розділ 1) |
-| social network diffusion | немає: потрібні симуляції на графах і теорія (Moreno, Nekovee) |
+| mean-field approximation | є графіки `05_mc_vs_ode`, `07_spread_by_n`, `08`; бракує тексту про наближення (розділ 1) |
+| social network diffusion | є код і `08_network_final_sizes`; бракує тексту і теорії (Moreno, Nekovee) |
 | sensitivity analysis | код і числа є (`analysis/sensitivity.py`), треба виведення в `analytical_analysis.md` і графік |
 
 - [ ] `research/literature_review.md`: класичні моделі, мережеві моделі (Zanette, Moreno, Nekovee),
@@ -101,15 +105,20 @@ $S_{\max}$, поріг prebunking, власні значення), глобал�
 
 ## 4. Презентація (0.2): графіки
 
-Усі графіки генерує код:
+Усі графіки генерує `experiments/make_figures.py`, дані до кожного лежать у `results/` з тією самою назвою.
+Кольори $I$, $S$, $R$ однакові скрізь (`visualization/style.py`).
 
-- [ ] Часові ряди $I, S, R$ для кількох $\rho$.
-- [ ] Фазовий портрет з лініями рівня $H$.
-- [ ] $R_\infty(\rho)$ і $S_{\max}(\rho)$: формула і точки Монте-Карло.
-- [ ] Траєкторії Монте-Карло поверх розв'язку рівнянь, гістограма фінального розміру.
-- [ ] Збіжність до рівнянь при зростанні $N$ (Kurtz).
-- [ ] Мережі порівняно з mean-field.
-- [ ] Карта чутливості (heatmap або tornado).
+- [x] `01_ode_time_series`: $I, S, R$ при $\rho$ = 0.5, 1, 3.
+- [x] `02_phase_portrait`: траєкторії при $\rho = 1$, стійкі і нестійкі рівноваги, лінія піку $I = 1/(1+\rho)$.
+- [x] `03_rho_sweep`: $R_\infty(\rho)$ з точками Gillespie і $S_{\max}(\rho)$.
+- [x] `05_mc_vs_ode` (50 запусків поверх ODE) і `06_final_size_hist` (300 запусків, одна мода біля 0.797).
+- [x] `07_spread_by_n`: розкид $R_\infty$ спадає як $1/\sqrt{N}$.
+- [x] `08_network_final_sizes`: без мережі, ER, малий світ, BA; видно раннє згасання на графах.
+      Середнє $R_\infty$ ($\rho = 1$, $N = 1000$, 60 запусків): 0.801, 0.671, 0.567, 0.491;
+      запусків з раннім згасанням ($R_\infty < 0.05$): 0, 2, 7, 2 з 60.
+- [x] `04_elasticity`: еластичність $R_\infty$ і $S_{\max}$ по $\rho$ замість heatmap (параметр фактично один).
+- [ ] Підписи до графіків (що на них видно) у звіті та на слайдах; правило з `rules/docs.md`.
+- [ ] Порівняння DK з MT на одному графіку, якщо знадобиться для слайда 4.
 - [ ] Демо проєкту: GIF з поширенням чутки на графі, вставлена прямо в слайд. Окремого застосунку
       і живого демо не робимо: GIF не зламається під час доповіді.
   - вузли фарбуються кольорами $I$, $S$, $R$ (ті самі, що на всіх графіках), кадри з `simulate_network`;
@@ -152,8 +161,8 @@ $S_{\max}$, поріг prebunking, власні значення), глобал�
 ## 5. Актуальність (0.2), файл `research/relevance.md`
 
 - [x] Мотивація і приклад з втручанням у момент $t_c$.
-- [x] Числа в `relevance.md` (втручання зі зміною $\alpha$) тепер з коду (E9).
-      `solve_ode` і `simulate` тепер підтримують зміну $\alpha$ і $\beta$ в часі (`Intervention`); числа дасть E9.
+- [x] Числа в `relevance.md` (втручання зі зміною $\alpha$) тепер з коду (`intervention`).
+      `solve_ode` і `simulate` підтримують зміну $\alpha$ і $\beta$ в часі (`Intervention`).
 - [ ] Що модель каже на практиці: 20% людей не чують чутку навіть без протидії;
       на який параметр краще впливати, щоб стримати чутку (зв'язок із sensitivity analysis).
 - [ ] Обмеження моделі: однорідне перемішування, сталий $N$, чутка не може «повернутися».
