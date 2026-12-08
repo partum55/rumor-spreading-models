@@ -82,8 +82,11 @@ $S_{\max}$, поріг prebunking, власні значення), глобал�
 - [x] `simulation/network.py`: забування $\delta$, prebunking $p$, втручання $t_c$ і журнал подій `simulate_network_events`
       (`TELL`, `SHRUG`, `BOTH_STOP`, `FORGET`, `replay`); на повному графі збігається з ODE (тести). Для застосунку і GIF.
 - [ ] GIF поширення на графі (демо для слайда) поверх `simulation/network.py`.
-- [ ] Застосунок на Pyodide: план `/home/partum/.claude/plans/`, дизайн `docs/superpowers/specs/rumor-app-design.md`
-      (`web.py`, `scripts/build_app.py`, `app/`). Узгодити з Maryna зміни в `network.py`.
+- [x] Застосунок на Pyodide (`web.py`, `scripts/build_app.py`, `app/`, дизайн `docs/superpowers/specs/rumor-app-design.md`):
+      4 сценарії, повзунки, шепіт, режим порівняння, панель «формула проти запуску». Запуск: `app/README.md`.
+      Знахідка: на мережі знайомств чутка поводиться інакше, ніж за формулою (малий світ при $\rho = 1$: близько 14%
+      проти 80%; BA при $\rho = 3$: 78% проти 98%). Для слайда про обмеження mean-field.
+- [ ] Застосунок: розгорнути на Cloudflare Pages (піддомен без Access), показати Maryna зміни в `network.py`.
 - [ ] Smoke-тест для `experiments.py` (один швидкий експеримент з малим числом запусків), щоб CLI не ламався непомітно.
 - [x] `simulation/network.py`: точна симуляція на рівні людей на будь-якому графі `networkx`, MT і DK.
       Повний граф збігається з mean-field; на розріджених графах чутку дізнається менше людей.

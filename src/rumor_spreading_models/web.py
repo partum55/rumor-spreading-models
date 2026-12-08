@@ -56,8 +56,8 @@ def run_scenario(
     graph_kind: str,
     k: int,
     seed: int,
-    t_c: float | None,
-    alpha_factor: float,
+    t_c: float | None = None,
+    alpha_factor: float = 1.0,
 ) -> dict[str, object]:
     """Simulate one rumor on a fresh graph and return everything the page draws.
 

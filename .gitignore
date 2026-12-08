@@ -225,3 +225,6 @@ __marimo__/
 
 # brainstorm companion mockups
 .superpowers/
+
+# generated copy of the package for the web app
+app/py/

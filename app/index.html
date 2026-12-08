@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Як розходиться чутка</title>
+  <meta name="description" content="Інтерактивна модель поширення чуток Дейлі–Кендалла і Макі–Томпсона на мережі людей.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='10' r='6' fill='%23f47230'/%3E%3Cpath d='M4 30a12 12 0 0 1 24 0z' fill='%23f47230'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Як розходиться чутка</h1>
+      <p class="lead">Люди шепочуть одне одному. Блакитні ще не чули, помаранчеві розповідають, зелені знають і мовчать.</p>
+    </div>
+    <ul class="legend" aria-label="Стани людей">
+      <li><span class="dot" style="background:#257de0"></span>ще не чув</li>
+      <li><span class="dot" style="background:#f47230"></span>розповідає</li>
+      <li><span class="dot" style="background:#00b894"></span>знає і мовчить</li>
+    </ul>
+  </header>
+
+  <main class="layout">
+    <section class="left">
+      <div id="stages" class="stages"></div>
+      <div class="transport">
+        <button id="play" class="icon-btn" aria-label="Пуск і пауза"></button>
+        <button id="restart" class="icon-btn" aria-label="Спочатку">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+        </button>
+        <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Час">
+        <span id="clock" class="clock">t = 0.0</span>
+        <label class="speed">швидкість
+          <select id="speed">
+            <option value="0.5">×0,5</option>
+            <option value="1" selected>×1</option>
+            <option value="2">×2</option>
+            <option value="4">×4</option>
+          </select>
+        </label>
+      </div>
+      <p id="error" class="error" hidden></p>
+    </section>
+
+    <aside class="side">
+      <section class="card">
+        <h2>Сценарії</h2>
+        <div id="presets" class="presets"></div>
+      </section>
+
+      <section class="card" id="theory">
+        <h2>Формула проти запуску</h2>
+        <div id="theory-body"></div>
+      </section>
+
+      <details class="card" open>
+        <summary>Налаштування</summary>
+        <div id="controls" class="controls"></div>
+      </details>
+    </aside>
+  </main>
+
+  <div id="loading" class="loading" role="status">
+    <div class="loading-box">
+      <div class="whisper"><span></span><span></span><span></span></div>
+      <p id="loading-text">Запускаю Python у браузері…</p>
+      <p class="loading-hint">Перший раз це кілька секунд, далі браузер візьме все з кешу.</p>
+      <button id="retry" hidden>Спробувати ще раз</button>
+    </div>
+  </div>
+
+  <noscript><p class="error">Для цієї сторінки потрібен JavaScript.</p></noscript>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
