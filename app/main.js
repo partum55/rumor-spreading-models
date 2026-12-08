@@ -10,9 +10,16 @@ let current = "loading";
 function show(name) {
   if (current === "run" && name !== "run") play.playing = false;
   current = name;
-  for (const [key, el] of Object.entries(views)) el.hidden = key !== name;
+  document.body.dataset.view = name;
+  for (const [key, el] of Object.entries(views)) {
+    el.hidden = key !== name;
+    el.classList.remove("enter");
+  }
+  void views[name].offsetWidth; // restart the entrance animation
+  views[name].classList.add("enter");
   window.scrollTo(0, 0);
 }
+document.body.dataset.view = "loading";
 
 // ---------- loading: worker bridge and progress bar ----------
 const worker = new Worker(new URL("worker.js", import.meta.url), { type: "module" });
@@ -64,7 +71,7 @@ function showFatal(text) {
   $("loading-text").textContent = `Не вдалося запустити Python (${reason}). Перевірте інтернет і спробуйте ще раз.`;
   $("retry").hidden = false;
   $("retry").onclick = () => location.reload();
-  document.querySelector(".whisper").hidden = true;
+  document.querySelector(".boot-logo").style.animation = "none";
   $("progress").hidden = true;
 }
 
@@ -173,15 +180,141 @@ function buildControls() {
   Object.assign(seed, { type: "number", min: 0, step: 1 });
   seed.oninput = () => change("seed", Math.max(0, Math.floor(Number(seed.value) || 0)));
   inputs.seed = seed;
-  const dice = document.createElement("button");
-  dice.className = "icon-btn";
-  dice.setAttribute("aria-label", "Інший випадковий номер");
-  dice.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1"/><circle cx="15.5" cy="15.5" r="1"/><circle cx="15.5" cy="8.5" r="1"/><circle cx="8.5" cy="15.5" r="1"/></svg>';
-  dice.onclick = () => change("seed", Math.floor(Math.random() * 10000));
-  const seedRow = document.createElement("div");
-  seedRow.className = "seed-row";
-  seedRow.append(field("<label>Номер запуску (seed)</label>", seed), dice);
-  controlsEl.append(seedRow);
+  controlsEl.append(field("<label>Номер запуску (seed)</label>", seed));
+}
+
+// ---------- choose page: plain questions with a few answers each ----------
+const MINI = {
+  // nodes [x, y, hot?], edges as index pairs: tiny pictures of the three kinds of networks
+  ba: {
+    nodes: [[60, 32, 1], [60, 8], [88, 18], [96, 44], [60, 56], [30, 46], [22, 20], [100, 12, 1], [114, 26], [112, 4]],
+    edges: [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [0, 6], [2, 7], [7, 8], [7, 9]],
+  },
+  ws: {
+    nodes: Array.from({ length: 10 }, (_, i) => [60 + 26 * Math.cos((i / 10) * 2 * Math.PI) * 1.5, 32 + 24 * Math.sin((i / 10) * 2 * Math.PI), i === 0 ? 1 : 0]),
+    edges: [...Array.from({ length: 10 }, (_, i) => [i, (i + 1) % 10]), [0, 5], [2, 7]],
+  },
+  er: {
+    nodes: [[16, 14], [48, 8, 1], [82, 16], [112, 10], [28, 44], [60, 34], [96, 46], [114, 36], [70, 58]],
+    edges: [[0, 1], [1, 2], [2, 3], [0, 4], [1, 5], [5, 6], [2, 6], [3, 7], [5, 8], [4, 8]],
+  },
+};
+
+function miniNet(kind) {
+  const { nodes, edges } = MINI[kind];
+  const lines = edges.map(([a, b]) => `<line x1="${nodes[a][0]}" y1="${nodes[a][1]}" x2="${nodes[b][0]}" y2="${nodes[b][1]}"/>`);
+  const dots = nodes.map(([x, y, hot], i) => `<circle class="n${hot ? " hot" : ""}" cx="${x}" cy="${y}" r="4.2" style="--d:${(i % 4) * 0.5}s"/>`);
+  return `<svg class="mini" viewBox="0 0 128 64" aria-hidden="true">${lines.join("")}${dots.join("")}</svg>`;
+}
+
+const NETWORKS = [
+  { key: "ba", name: "З хабами", sub: "Кілька «зірок», яких чує багато людей" },
+  { key: "ws", name: "Тісна компанія", sub: "Усі знають найближчих сусідів" },
+  { key: "er", name: "Випадкові знайомства", sub: "Хто кого знає, вийшло навмання" },
+];
+
+// each answer sets some parameters; an answer is highlighted when cfg already has them
+const QUESTIONS = [
+  {
+    title: "Скільки людей?",
+    why: "Більше людей, довше розходиться.",
+    answers: [
+      { label: "100", set: { n: 100 } },
+      { label: "200", set: { n: 200 } },
+      { label: "300", set: { n: 300 } },
+    ],
+  },
+  {
+    title: "Наскільки охоче розповідають?",
+    why: "Чим охочіше, тим більше людей дізнається.",
+    answers: [
+      { label: "Неохоче", set: { rho: 1 } },
+      { label: "Звичайно", set: { rho: 2 } },
+      { label: "Охоче", set: { rho: 3 } },
+      { label: "Дуже охоче", set: { rho: 5 } },
+    ],
+  },
+  {
+    title: "Чи забувають чутку самі?",
+    why: "Люди можуть втратити інтерес, навіть нікого не зустрівши.",
+    answers: [
+      { label: "Ні", set: { delta: 0 } },
+      { label: "Іноді", set: { delta: 0.2 } },
+      { label: "Часто", set: { delta: 0.5 } },
+    ],
+  },
+  {
+    title: "Чи всі вірять?",
+    why: "Хто вже знає, що це неправда, чутку не поширить.",
+    answers: [
+      { label: "Усі вірять", set: { p: 0 } },
+      { label: "Кожен п'ятий не вірить", set: { p: 0.2 } },
+      { label: "Половина не вірить", set: { p: 0.5 } },
+    ],
+  },
+  {
+    title: "Чи втручаємось?",
+    why: "Спростування змушує людей швидше втрачати інтерес.",
+    answers: [
+      { label: "Ні", set: { cut: false, compare: false } },
+      { label: "Спростуємо вчасно", set: { cut: true, tc: 1.5, af: 4 } },
+      { label: "Спростуємо запізно", set: { cut: true, tc: 4, af: 4 } },
+    ],
+  },
+];
+
+const matches = (set) => Object.entries(set).every(([key, value]) => cfg[key] === value);
+const chipButtons = []; // {el, set} for the highlight
+const cardButtons = [];
+
+function buildBuilder() {
+  const host = $("builder");
+  const nets = document.createElement("div");
+  nets.className = "group";
+  nets.innerHTML = '<h3>Хто навколо?</h3><p class="why">Від мережі знайомств залежить, як швидко чутка дійде до всіх.</p>';
+  const cards = document.createElement("div");
+  cards.className = "net-cards";
+  for (const net of NETWORKS) {
+    const btn = document.createElement("button");
+    btn.className = "net-card";
+    btn.innerHTML = `${miniNet(net.key)}<b>${net.name}</b><span>${net.sub}</span>`;
+    btn.onclick = () => change("graph", net.key);
+    cardButtons.push({ el: btn, key: net.key });
+    cards.append(btn);
+  }
+  nets.append(cards);
+  host.append(nets);
+
+  for (const question of QUESTIONS) {
+    const group = document.createElement("div");
+    group.className = "group";
+    group.innerHTML = `<h3>${question.title}</h3><p class="why">${question.why}</p>`;
+    const row = document.createElement("div");
+    row.className = "chips";
+    for (const answer of question.answers) {
+      const chip = document.createElement("button");
+      chip.className = "chip";
+      chip.textContent = answer.label;
+      chip.onclick = () => patch(answer.set);
+      chipButtons.push({ el: chip, set: answer.set });
+      row.append(chip);
+    }
+    if (question.title === "Чи втручаємось?") {
+      const compare = document.createElement("button");
+      compare.className = "chip";
+      compare.textContent = "Показати поруч без втручання";
+      compare.onclick = () => change("compare", !cfg.compare);
+      compare.dataset.role = "compare";
+      row.append(compare);
+    }
+    group.append(row);
+    host.append(group);
+  }
+}
+
+function patch(set) {
+  cfg = { ...cfg, ...set };
+  syncControls();
 }
 
 function slider(key, label, min, max, step, fmt) {
@@ -215,6 +348,12 @@ function syncControls() {
   }
   inputs.cut.disabled = cfg.compare;
   if (cfg.compare) inputs.cut.checked = true;
+  for (const { el, set } of chipButtons) el.setAttribute("aria-pressed", String(matches(set)));
+  for (const { el, key } of cardButtons) el.setAttribute("aria-pressed", String(cfg.graph === key));
+  // "no intervention" is the answer when neither a cut nor a comparison is on
+  const compareChip = document.querySelector('[data-role="compare"]');
+  compareChip.setAttribute("aria-pressed", String(cfg.compare));
+  compareChip.disabled = !cfg.cut && !cfg.compare;
 }
 
 function change(key, value) {
@@ -242,9 +381,10 @@ function facts(c) {
 
 function buildPresets() {
   const host = $("presets");
-  for (const preset of PRESETS) {
+  PRESETS.forEach((preset, index) => {
     const btn = document.createElement("button");
     btn.className = "preset";
+    btn.style.setProperty("--i", index);
     btn.innerHTML = `<b>${preset.name}</b><span>${preset.note}</span><small>${facts({ ...DEFAULTS, ...preset.cfg })}</small>`;
     btn.onclick = () => {
       cfg = { ...DEFAULTS, ...preset.cfg };
@@ -252,8 +392,10 @@ function buildPresets() {
       launch();
     };
     host.append(btn);
-  }
+  });
 }
+
+$("dice").onclick = () => change("seed", Math.floor(Math.random() * 10000));
 
 // ---------- running scenarios ----------
 function jobsFromConfig() {
@@ -569,6 +711,7 @@ function renderTheory() {
 
 // ---------- start ----------
 buildControls();
+buildBuilder();
 buildPresets();
 syncControls();
 syncView();

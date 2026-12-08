@@ -35,34 +35,41 @@
   <!-- 1. download and start Python -->
   <section id="view-loading" class="boot" role="status">
     <div class="boot-box">
-      <div class="whisper"><span></span><span></span><span></span></div>
-      <p id="loading-text" class="boot-text">Завантажую Python для браузера…</p>
+      <svg class="boot-logo" viewBox="0 0 32 32" width="44" height="44" aria-hidden="true"><circle cx="16" cy="10" r="6" fill="#f47230"/><path d="M4 30a12 12 0 0 1 24 0z" fill="#f47230"/></svg>
+      <h1 class="boot-title">Як розходиться чутка</h1>
       <div id="progress" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
         <div id="progress-bar"></div>
       </div>
-      <p class="boot-hint"><span id="progress-pct">0%</span> · Перший раз це кілька секунд, далі браузер візьме все з кешу.</p>
+      <p class="boot-text"><span id="loading-text">Завантажую…</span> <span id="progress-pct" class="boot-pct">0%</span></p>
       <button id="retry" hidden>Спробувати ще раз</button>
     </div>
   </section>
 
   <!-- 2. choose a built-in run or set your own parameters -->
   <main id="view-setup" class="setup" hidden>
-    <section>
+    <section class="step" style="--i:0">
       <h2>Готові сценарії</h2>
+      <p class="sub">Один клік, і чутка пішла.</p>
       <div id="presets" class="preset-grid"></div>
     </section>
 
-    <section class="card">
-      <h2>Або свій запуск</h2>
-      <div id="controls" class="controls"></div>
+    <section class="step builder" style="--i:1">
+      <h2>Або зберіть свою чутку</h2>
+      <p class="sub">Відповідайте на запитання, а решту ми порахуємо.</p>
+      <div id="builder" class="builder-body"></div>
+      <details class="adv">
+        <summary>Точні налаштування</summary>
+        <div id="controls" class="controls"></div>
+      </details>
       <div class="setup-bar">
-        <div class="field view-field">
-          <label>Вигляд сцени</label>
+        <div class="view-field">
+          <span class="q-label">Вигляд</span>
           <div class="seg" role="group" aria-label="Вигляд сцени">
             <button id="view3d" aria-pressed="true">3D</button>
             <button id="view2d" aria-pressed="false">2D</button>
           </div>
         </div>
+        <button id="dice" class="ghost" aria-label="Інший випадковий склад людей">Інший випадок</button>
         <button id="start" class="primary">Запустити</button>
       </div>
       <p id="error" class="error" hidden></p>
