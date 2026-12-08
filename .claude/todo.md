@@ -1,9 +1,10 @@
 # Що ще треба зробити: оцінюється, але не покрито
 
 Стан на 2026-12-08. Готово: `research/mathematical_foundation.md` (модель, виведення рівнянь, збереження суми,
-невід'ємність, перехід до двох змінних, безрозмірна форма), `research/model_specification.md`,
-`research/references.bib` (9 джерел). Порожні: усі файли в `src/` і `tests/`, `analytical_analysis.md`,
-`computational_experiments.md`, `literature_review.md` і `report/main.md`.
+невід'ємність, перехід до двох змінних, безрозмірна форма), `research/model_specification.md` (після ревю),
+`research/relevance.md`, `research/references.bib` (20 джерел), ядро коду: ODE, Gillespie, Монте-Карло,
+62 тести. Порожні: `analytical_analysis.md`, `computational_experiments.md`, `literature_review.md`,
+`report/main.md`, модулі `visualization/`.
 
 Порядок відповідає вагам у рубриці. Зроблене відмічаємо тут.
 
@@ -30,17 +31,22 @@
   - чисельно OAT або Sobol по $\beta$, $\alpha$, $s_0$, $N$;
   - показати, що форма розв'язку залежить тільки від $\rho$, а $\beta$ і $\alpha$ задають лише масштаб часу.
 
-## 2. Код (усі файли порожні), контракт у `research/model_specification.md`
+## 2. Код, контракт у `research/model_specification.md`
 
-- [ ] `models/`: праві частини для MT і DK, frozen `ModelParams` з перевіркою параметрів на вході.
-- [ ] `simulation/ode.py`: `solve_ivp` з event, що зупиняє розв'язок при малому $S$.
-- [ ] `simulation/stochastic.py`: Gillespie SSA для MT і DK, результат у `RunResult` (поля з розділу 7 специфікації).
-- [ ] `simulation/monte_carlo.py`: серії запусків, середнє, розкид, розподіл фінального розміру.
-- [ ] `analysis/`: розв'язувач для $R_\infty$, $S_{\max}$, перевірка $H$, стійкість, цикли для sensitivity analysis.
+- [x] `models/`: праві частини для MT і DK, frozen `ModelParams` з перевіркою параметрів на вході.
+- [x] `simulation/ode.py`: `solve_ivp` з event, що зупиняє розв'язок при малому $S$, точний момент піку через event.
+- [x] `simulation/stochastic.py`: Gillespie SSA для MT і DK, результат у `RunResult` (поля з розділу 7 специфікації).
+- [x] `simulation/monte_carlo.py`: серії запусків, середнє, розкид, розподіл фінального розміру.
+- [ ] Вирівнювання запусків за моментом піку для $k = 1$ (коли знадобиться для графіка).
+- [x] `analysis/`: $R_\infty$ (корінь рівняння), $S_{\max}$ (формула), перший інтеграл $H$.
+      Стійкість у коді не рахуємо: власні значення виписуються аналітично, це робота для `analytical_analysis.md`.
+- [ ] `analysis/`: перебори для sensitivity analysis ($\rho$, $\beta$, $\alpha$, $s_0$, $N$).
+- [ ] `models/`: `rhs_reduced` (дві змінні, безрозмірна форма) для фазового портрета.
 - [ ] Мережі (модуля ще немає): симуляції на графах Erdős–Rényi, Barabási–Albert і малого світу через `networkx`,
       порівняння з mean-field. Без цього не покрите ключове слово «social network diffusion».
-- [ ] `tests/`: щонайменше перевірки з розділу 8 специфікації і з `.claude/rules/python.md`.
+- [x] `tests/`: перевірки з розділу 8 специфікації і з `.claude/rules/python.md` для ODE, Gillespie і Монте-Карло.
 - [ ] `visualization/`: усі модулі порожні, див. розділ 4.
+- [ ] Прибрати зайве: заглушку `main()` і `[project.scripts]`, `pandas`; вирішити щодо `sympy`, `plotly`, Jupyter.
 
 ## 3. Глибина (0.2): ключові слова
 
@@ -99,9 +105,11 @@
       коли mean-field не працює, звідки брати $\rho$ для реальних даних.
 - [ ] Хоча б один повний прогін з таймером, урізати до 18 хв.
 
-## 5. Актуальність (0.2): ще не покрита взагалі
+## 5. Актуальність (0.2), файл `research/relevance.md`
 
-- [ ] Мотивація: фейки, вірусний маркетинг, чутки на ринках, паніки (bank runs).
+- [x] Мотивація і приклад з втручанням у момент $t_c$.
+- [ ] Числа в `relevance.md` (втручання зі зміною $\alpha$) мають рахуватися кодом з репозиторію.
+      Зараз `solve_ode` не підтримує зміну $\alpha$ в часі: додати або покласти скрипт у репозиторій.
 - [ ] Що модель каже на практиці: 20% людей не чують чутку навіть без протидії;
       на який параметр краще впливати, щоб стримати чутку (зв'язок із sensitivity analysis).
 - [ ] Обмеження моделі: однорідне перемішування, сталий $N$, чутка не може «повернутися».
