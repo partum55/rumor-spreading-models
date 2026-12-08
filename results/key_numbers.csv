@@ -41,3 +41,5 @@ sensitivity,"sobol_s1_rho_частка, що дізналась",0.9100801477548
 sensitivity,sobol_s1_s0_$S_{\max}$,-0.0007527790580292071
 sensitivity,sobol_s1_s0_час піку $t_{peak}$,0.08072149062791957
 sensitivity,"sobol_s1_s0_частка, що дізналась",-0.0038251504059656893
+spread_gif,gif_r_inf,0.78
+spread_gif,gif_r_inf_mean_field,0.9801728687026149

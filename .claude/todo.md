@@ -81,7 +81,10 @@ $S_{\max}$, поріг prebunking, власні значення), глобал�
 - [x] Мережі (ER, малий світ, BA проти mean-field): `figures/08_network_final_sizes.png` (Maryna).
 - [x] `simulation/network.py`: забування $\delta$, prebunking $p$, втручання $t_c$ і журнал подій `simulate_network_events`
       (`TELL`, `SHRUG`, `BOTH_STOP`, `FORGET`, `replay`); на повному графі збігається з ODE (тести). Для застосунку і GIF.
-- [ ] GIF поширення на графі (демо для слайда) поверх `simulation/network.py`.
+- [x] GIF поширення на графі для слайда: `uv run rumor-spreading-models spread_gif` пише `figures/15_rumor_spread.gif`
+      (`visualization/spread_animation.py`, 960×540, 6.8 с, 300 КБ). BA, 200 людей, MT при $\rho = 3$, ліворуч люди за станами,
+      праворуч частки I, S, R з пунктиром mean-field. У цьому запуску дізналось 78% проти 98.0% за формулою
+      (`results/key_numbers.csv`, `spread_gif`).
 - [x] Застосунок на Pyodide (`web.py`, `scripts/build_app.py`, `app/`, дизайн `docs/superpowers/specs/rumor-app-design.md`):
       4 сценарії, повзунки, шепіт, режим порівняння, панель «формула проти запуску». Запуск: `app/README.md`.
       Знахідка: на мережі знайомств чутка поводиться інакше, ніж за формулою (малий світ при $\rho = 1$: близько 14%
@@ -137,8 +140,8 @@ $S_{\max}$, поріг prebunking, власні значення), глобал�
 - [x] `04_elasticity`: еластичність $R_\infty$ і $S_{\max}$ по $\rho$ замість heatmap (параметр фактично один).
 - [ ] Підписи до графіків (що на них видно) у звіті та на слайдах; правило з `rules/docs.md`.
 - [ ] Порівняння DK з MT на одному графіку, якщо знадобиться для слайда 4.
-- [ ] Демо проєкту: GIF для слайдів і публічний застосунок на Pyodide (дизайн: `docs/superpowers/specs/rumor-app-design.md`).
-      Запасний план на захист: GIF, бо він не залежить від мережі.
+- [x] Демо проєкту: GIF для слайдів (`figures/15_rumor_spread.gif`) і публічний застосунок на Pyodide
+      (`rumor-spreading.partum55.me`). Запасний план на захист: GIF, бо він не залежить від мережі.
   - вузли фарбуються кольорами $I$, $S$, $R$ (ті самі, що на всіх графіках), кадри з `simulate_network`;
   - граф на 200–500 вузлів, щоб було видно окремих людей; фіксований seed;
   - поруч або під графом крива $S(t)$, що росте разом з анімацією;

@@ -1,15 +1,17 @@
 """Extension experiments: finite-N effects, forgetting, prebunking, intervention.
 
 The core figures 01-08 (ODE, phase portrait, rho sweep, Monte Carlo, networks) come
-from experiments/make_figures.py. These continue the numbering as 09-14. Each
+from experiments/make_figures.py. These continue the numbering as 09-15. Each
 experiment writes results/NN_name.csv and figures/NN_name.png and returns a dict of
-key numbers for the report. Plotting lives in `visualization/`.
+key numbers for the report; `spread_gif` writes figures/15_rumor_spread.gif only.
+Plotting lives in `visualization/`.
 """
 
 from collections.abc import Callable
 from pathlib import Path
 
 import matplotlib
+import networkx as nx
 import numpy as np
 import pandas as pd
 from matplotlib.figure import Figure
@@ -29,6 +31,7 @@ from rumor_spreading_models.simulation.monte_carlo import (
     MonteCarloResult,
     run_monte_carlo,
 )
+from rumor_spreading_models.simulation.network import simulate_network_events
 from rumor_spreading_models.simulation.ode import solve_ode
 from rumor_spreading_models.visualization import save_figure
 from rumor_spreading_models.visualization.extensions import (
@@ -40,10 +43,12 @@ from rumor_spreading_models.visualization.extensions import (
     plot_prebunk,
     plot_sensitivity,
 )
+from rumor_spreading_models.visualization.spread_animation import animate_spread
 from rumor_spreading_models.visualization.style import apply_style
 
 ROOT = Path(__file__).resolve().parents[2]
 SEED = 2026
+GIF_SEED = 3  # graph, layout and run of the slide GIF
 MAJOR = 0.5  # a run is a major outbreak if it reaches this share of the limit R_inf
 
 
@@ -339,9 +344,46 @@ def sensitivity() -> dict[str, float]:
     return numbers
 
 
+def spread_gif() -> dict[str, float]:
+    """GIF for the slides: one rumor on a hub network next to the mean-field curves.
+
+    Barabasi-Albert graph, 200 people, MT with rho = 3, one initial spreader. This is
+    the app's "bank panic" scenario, so the slide and the site show the same story.
+    The seed is picked so that the rumor takes off (a run can also die in its first
+    calls); the mean-field limit sits well above the network result, which is the
+    point of showing both.
+    """
+    n_people, seed = 200, GIF_SEED
+    params = _mt(3.0)
+    graph = nx.barabasi_albert_graph(n_people, 2, seed=seed)
+    run = simulate_network_events(params, graph, k=1, seed=seed)
+    mean_field = solve_ode(params, s0=1 / n_people)
+    layout = nx.spring_layout(graph, seed=seed)
+    positions = np.array([layout[v] for v in range(n_people)])
+    animate_spread(
+        run,
+        positions,
+        np.array(graph.edges),
+        ROOT / "figures" / "15_rumor_spread.gif",
+        reference=mean_field,
+    )
+    return {
+        "gif_r_inf": float(run.result.r_inf),
+        "gif_r_inf_mean_field": float(mean_field.r_inf),
+    }
+
+
 EXPERIMENTS = {
     f.__name__: f
-    for f in (kurtz, early_extinction, forgetting, prebunk, intervention, sensitivity)
+    for f in (
+        kurtz,
+        early_extinction,
+        forgetting,
+        prebunk,
+        intervention,
+        sensitivity,
+        spread_gif,
+    )
 }
 
 
