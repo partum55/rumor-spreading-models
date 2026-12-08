@@ -486,19 +486,56 @@ const stagesEl = $("stages");
 
 function buildStages() {
   stagesEl.replaceChildren();
+  $("charts").replaceChildren();
+  stagesEl.style.setProperty("--n", stages.length);
   for (const stage of stages) {
     const section = document.createElement("section");
     section.className = "stage";
-    section.innerHTML = `<header><h2>${stage.title}</h2><span class="stat"></span></header>
-      <canvas class="scene"></canvas><canvas class="scene3d" hidden></canvas>
-      <canvas class="curves"></canvas>`;
+    section.innerHTML = `<div class="stage-title"><h2>${stage.title}</h2><span class="stat"></span></div>
+      <canvas class="scene"></canvas><canvas class="scene3d" hidden></canvas>`;
     stage.stat = section.querySelector(".stat");
     stage.scene = section.querySelector(".scene");
     stage.canvas3d = section.querySelector(".scene3d");
-    stage.curves = section.querySelector(".curves");
     attachCamera(stage.scene);
     stagesEl.append(section);
+    // the curves live in their own window, one chart per scene
+    const chart = document.createElement("div");
+    chart.className = "chart";
+    chart.innerHTML = `${stages.length > 1 ? `<h3>${stage.title}</h3>` : ""}<canvas class="curves"></canvas>`;
+    stage.curves = chart.querySelector(".curves");
+    $("charts").append(chart);
   }
+}
+
+// ---------- floating windows: fold with the button in the header, hide with the dock ----------
+const dockButtons = [...document.querySelectorAll(".dock-btn[data-win]")];
+
+function setWindow(name, visible) {
+  $(`win-${name}`).hidden = !visible;
+  document.querySelector(`.dock-btn[data-win="${name}"]`).setAttribute("aria-pressed", String(visible));
+  const any = dockButtons.some((b) => b.getAttribute("aria-pressed") === "true");
+  $("dock-all").textContent = any ? "Сховати все" : "Показати все";
+}
+
+for (const btn of dockButtons) {
+  btn.onclick = () => setWindow(btn.dataset.win, btn.getAttribute("aria-pressed") !== "true");
+}
+$("dock-all").onclick = () => {
+  const anyShown = dockButtons.some((b) => b.getAttribute("aria-pressed") === "true");
+  for (const btn of dockButtons) setWindow(btn.dataset.win, !anyShown);
+};
+for (const win of document.querySelectorAll(".win")) {
+  const fold = win.querySelector(".win-fold");
+  fold.onclick = () => {
+    const folded = win.classList.toggle("folded");
+    fold.setAttribute("aria-expanded", String(!folded));
+    fold.setAttribute("aria-label", folded ? "Розгорнути" : "Згорнути");
+  };
+}
+// on a narrow screen the windows would cover the scene: start with the essentials only
+if (window.matchMedia("(max-width: 900px)").matches) {
+  setWindow("theory", false);
+  setWindow("charts", false);
 }
 
 // ---------- 2D / 3D ----------

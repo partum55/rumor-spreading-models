@@ -77,43 +77,63 @@
   </main>
 
   <!-- 3. the run -->
-  <main id="view-run" class="layout" hidden>
-    <section class="left">
-      <div id="stages" class="stages"></div>
-      <div class="transport">
-        <button id="play" class="icon-btn" aria-label="Пуск і пауза"></button>
-        <button id="restart" class="icon-btn" aria-label="Спочатку">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
-        </button>
-        <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Час">
-        <span id="clock" class="clock">t = 0.0</span>
-        <label class="speed">швидкість
-          <select id="speed">
-            <option value="0.5">×0,5</option>
-            <option value="1" selected>×1</option>
-            <option value="2">×2</option>
-            <option value="4">×4</option>
-          </select>
-        </label>
-      </div>
-      <p class="hint" id="hint"></p>
-      <p id="run-error" class="error" hidden></p>
-    </section>
+  <main id="view-run" class="run" hidden>
+    <!-- the scene fills the whole page; everything else floats above it in windows -->
+    <div id="stages" class="stages"></div>
 
-    <aside class="side">
-      <section class="card">
+    <nav class="dock" aria-label="Вікна">
+      <button class="dock-btn" data-win="info" aria-pressed="true">Запуск</button>
+      <button class="dock-btn" data-win="theory" aria-pressed="true">Формула</button>
+      <button class="dock-btn" data-win="charts" aria-pressed="true">Графіки</button>
+      <button class="dock-btn" data-win="controls" aria-pressed="true">Керування</button>
+      <button id="dock-all" class="dock-btn dock-all">Сховати все</button>
+    </nav>
+
+    <section class="win win-info" id="win-info" aria-label="Запуск">
+      <header class="win-head"><h2>Запуск</h2><button class="win-fold" aria-label="Згорнути" aria-expanded="true"></button></header>
+      <div class="win-body"><div>
         <div class="side-actions">
           <button id="back" class="ghost">← До вибору</button>
           <button id="reroll" class="ghost">Інший запуск</button>
         </div>
         <dl id="summary" class="summary"></dl>
-      </section>
+      </div></div>
+    </section>
 
-      <section class="card" id="theory">
-        <h2>Формула проти запуску</h2>
-        <div id="theory-body"></div>
-      </section>
-    </aside>
+    <section class="win win-theory" id="win-theory" aria-label="Формула проти запуску">
+      <header class="win-head"><h2>Формула проти запуску</h2><button class="win-fold" aria-label="Згорнути" aria-expanded="true"></button></header>
+      <div class="win-body"><div id="theory-body"></div></div>
+    </section>
+
+    <section class="win win-charts" id="win-charts" aria-label="Графіки">
+      <header class="win-head"><h2>Графіки</h2><button class="win-fold" aria-label="Згорнути" aria-expanded="true"></button></header>
+      <div class="win-body"><div id="charts"></div></div>
+    </section>
+
+    <section class="win win-controls" id="win-controls" aria-label="Керування">
+      <header class="win-head"><h2>Керування</h2><button class="win-fold" aria-label="Згорнути" aria-expanded="true"></button></header>
+      <div class="win-body"><div>
+        <div class="transport">
+          <button id="play" class="icon-btn" aria-label="Пуск і пауза"></button>
+          <button id="restart" class="icon-btn" aria-label="Спочатку">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+          </button>
+          <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Час">
+          <span id="clock" class="clock">t = 0.0</span>
+          <label class="speed">швидкість
+            <select id="speed">
+              <option value="0.5">×0,5</option>
+              <option value="1" selected>×1</option>
+              <option value="2">×2</option>
+              <option value="4">×4</option>
+            </select>
+          </label>
+        </div>
+        <p class="hint" id="hint"></p>
+      </div></div>
+    </section>
+
+    <p id="run-error" class="error toast" hidden></p>
   </main>
 
   <noscript><p class="error">Для цієї сторінки потрібен JavaScript.</p></noscript>
