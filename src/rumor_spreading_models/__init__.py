@@ -1,2 +1,12 @@
+import argparse
+
+
 def main() -> None:
-    print("Hello from rumor-spreading-models!")
+    parser = argparse.ArgumentParser(description="Run rumor spreading experiments.")
+    parser.add_argument(
+        "experiments", nargs="*", default=["all"], help="e1 ... e10, or all (default)"
+    )
+    # imported here so that `import rumor_spreading_models` stays light
+    from rumor_spreading_models.experiments import run
+
+    run(parser.parse_args().experiments)

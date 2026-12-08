@@ -9,6 +9,12 @@ from rumor_spreading_models.analysis.equilibria import (
     s_max,
 )
 from rumor_spreading_models.analysis.invariants import first_integral_drift
+from rumor_spreading_models.analysis.sensitivity import (
+    dr_inf_drho,
+    ds_max_drho,
+    one_at_a_time,
+    sobol_indices,
+)
 from rumor_spreading_models.analysis.stability import (
     equilibrium_eigenvalues,
     jacobian,
@@ -141,3 +147,39 @@ def test_equilibrium_is_transversally_stable_below_one_over_kappa() -> None:
     threshold = 1 / kappa(rho, d)
     assert equilibrium_eigenvalues(rho, d, threshold - 0.01)[1] < 0
     assert equilibrium_eigenvalues(rho, d, threshold + 0.01)[1] > 0
+
+
+def test_dr_inf_drho_matches_finite_difference() -> None:
+    rho, h = 1.5, 1e-5
+    numeric = (final_size(rho + h, 0.0, 1e-12) - final_size(rho - h, 0.0, 1e-12)) / (
+        2 * h
+    )
+    assert dr_inf_drho(rho) == pytest.approx(numeric, rel=1e-5)
+
+
+def test_ds_max_drho_matches_finite_difference() -> None:
+    rho, h = 1.5, 1e-6
+    numeric = (s_max(rho + h, 0.0, 1.0, 0.0) - s_max(rho - h, 0.0, 1.0, 0.0)) / (2 * h)
+    assert ds_max_drho(rho) == pytest.approx(numeric, rel=1e-6)
+
+
+def ishigami(x: np.ndarray) -> np.ndarray:
+    return (
+        np.sin(x[:, 0])
+        + 7 * np.sin(x[:, 1]) ** 2
+        + 0.1 * x[:, 2] ** 4 * np.sin(x[:, 0])
+    )
+
+
+def test_sobol_indices_match_ishigami_reference() -> None:
+    bounds = np.array([[-np.pi, np.pi]] * 3)
+    first, total = sobol_indices(ishigami, bounds, n_base=2**14, seed=0)
+    assert first == pytest.approx([0.3139, 0.4424, 0.0], abs=0.03)
+    assert total == pytest.approx([0.5576, 0.4424, 0.2437], abs=0.03)
+
+
+def test_one_at_a_time_varies_one_parameter() -> None:
+    bounds = np.array([[0.0, 1.0], [10.0, 20.0]])
+    base = np.array([0.5, 15.0])
+    out = one_at_a_time(lambda x: x[:, 0] + 100 * x[:, 1], bounds, base)
+    assert out.tolist() == [[1500.0, 1501.0], [1000.5, 2000.5]]
