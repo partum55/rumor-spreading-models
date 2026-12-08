@@ -3,7 +3,7 @@
 Стан на 2026-12-08. Готово: `research/mathematical_foundation.md` (модель, виведення рівнянь, збереження суми,
 невід'ємність, перехід до двох змінних, безрозмірна форма), `research/model_specification.md` (після ревю),
 `research/relevance.md`, `research/references.bib` (20 джерел), код: ODE, Gillespie, Монте-Карло,
-симуляція на мережах, 81 тест. Порожні: `analytical_analysis.md`, `computational_experiments.md`, `literature_review.md`,
+симуляція на мережах, sensitivity analysis, 94 тести. Порожні: `analytical_analysis.md`, `computational_experiments.md`, `literature_review.md`,
 `report/main.md`, модулі `visualization/`.
 
 Порядок відповідає вагам у рубриці. Зроблене відмічаємо тут.
@@ -28,10 +28,15 @@
       біля $R_\infty$ з флуктуаціями порядку $1/\sqrt{N}$ (`sudbury1985proportion`, `pittel1990daley`).
 - [ ] Пояснити, чому на мережах раннє згасання є: той, хто передав чутку, сусід нового поширювача.
       У симуляціях на графах BA і малого світу бувають запуски з 0.1% тих, хто дізнався. Знайти джерело (Moreno 2004?).
-- [ ] Sensitivity analysis (`saltelli2008global` є в bib, але не використаний):
-  - аналітично $\partial R_\infty/\partial\rho$ і $\partial S_{\max}/\partial\rho$ через теорему про неявну функцію;
-  - чисельно OAT або Sobol по $\beta$, $\alpha$, $s_0$, $N$;
-  - показати, що форма розв'язку залежить тільки від $\rho$, а $\beta$ і $\alpha$ задають лише масштаб часу.
+- [ ] Sensitivity analysis у тексті (`saltelli2008global` цитується в коді, у документах ще ні):
+  - вивести аналітично $dR_\infty/d\rho = R(1-R)/(1-(1+\rho)(1-R))$ і $dS_{\max}/d\rho = \ln(1+\rho)/\rho^2 - 1/(\rho(1+\rho))$.
+    У коді вони вже є і збігаються з чисельним диференціюванням;
+  - еластичність по $\beta$ дорівнює $\varepsilon$, по $\alpha$ дорівнює $-\varepsilon$ (бо $\rho = \beta/\alpha$).
+    З коду: $\varepsilon_{R_\infty}$ = 0.557, 0.342, 0.145, 0.013 при $\rho$ = 0.5, 1, 2, 5.
+    При $\rho = 1$: +10% до $\beta$ дає +3.4% до $R_\infty$. Чим сильніша чутка, тим менше на неї впливає зміна параметрів;
+  - $\beta$ і $\alpha$ окремо задають лише масштаб часу: при тому самому $\rho$ пік настає у $f$ разів раніше, якщо $\alpha$ більше в $f$ разів;
+  - розкид $R_\infty$ (MT, $\rho = 1$, $k = 1$, 40 запусків): std = 0.043, 0.017, 0.0076, 0.0039 при $N$ = 200, 1000, 5000, 20000,
+    тобто $\text{std}\sqrt{N} \approx 0.54$; середнє ≈ 0.797 при всіх $N$.
 
 ## 2. Код, контракт у `research/model_specification.md`
 
@@ -42,13 +47,16 @@
 - [ ] Вирівнювання запусків за моментом піку для $k = 1$ (коли знадобиться для графіка).
 - [x] `analysis/`: $R_\infty$ (корінь рівняння), $S_{\max}$ (формула), перший інтеграл $H$.
       Стійкість у коді не рахуємо: власні значення виписуються аналітично, це робота для `analytical_analysis.md`.
-- [ ] `analysis/`: перебори для sensitivity analysis ($\rho$, $\beta$, $\alpha$, $s_0$, $N$).
+- [x] `analysis/sensitivity.py`: похідні $dR_\infty/d\rho$ (теорема про неявну функцію), $dS_{\max}/d\rho$,
+      еластичності, перебір $\rho$, OAT по $\beta$, $\alpha$, $s_0$ через ODE, розкид $R_\infty$ за $N$ (Монте-Карло).
+      Sobol не робимо: $R_\infty$ і $S_{\max}$ залежать від $\beta$, $\alpha$ тільки через $\rho$, глобальний аналіз нічого не додасть.
 - [ ] `models/`: `rhs_reduced` (дві змінні, безрозмірна форма) для фазового портрета.
 - [x] `simulation/network.py`: точна симуляція на рівні людей на будь-якому графі `networkx`, MT і DK.
       Повний граф збігається з mean-field; на розріджених графах чутку дізнається менше людей.
 - [ ] Експерименти на мережах: Erdős–Rényi, Barabási–Albert, малий світ проти mean-field при різних $\rho$.
 - [x] `tests/`: перевірки з розділу 8 специфікації і з `.claude/rules/python.md` для ODE, Gillespie і Монте-Карло.
 - [ ] `visualization/`: усі модулі порожні, див. розділ 4.
+- [x] Прибрати порожні `__init__.py` (підпакети працюють як namespace packages).
 - [ ] Прибрати зайве: заглушку `main()` і `[project.scripts]`, `pandas`; вирішити щодо `sympy`, `plotly`, Jupyter.
 
 ## 3. Глибина (0.2): ключові слова
@@ -58,7 +66,7 @@
 | rumor spreading, compartmental models, Daley–Kendall, Maki–Thompson, ISS | покриті в `mathematical_foundation.md` |
 | mean-field approximation | слово є, аналізу немає (розділ 1) |
 | social network diffusion | немає: потрібні симуляції на графах і теорія (Moreno, Nekovee) |
-| sensitivity analysis | немає |
+| sensitivity analysis | код і числа є (`analysis/sensitivity.py`), треба виведення в `analytical_analysis.md` і графік |
 
 - [ ] `research/literature_review.md`: класичні моделі, мережеві моделі (Zanette, Moreno, Nekovee),
       сучасні застосування (наприклад, дані з Twitter).
