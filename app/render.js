@@ -1,15 +1,24 @@
 // Pure drawing of the rumor on a network: little people, whispers, curves.
-// Everything is a function of (model, t), so scrubbing and replay need no state.
+// Everything is a function of (model, t, clock), so scrubbing and replay need no state.
 
 export const STATE_COLORS = ["#257de0", "#f47230", "#00b894"]; // heard never, tells, knows
 const TELL = 0;
 const SHRUG = 1;
 const BOTH_STOP = 2;
-const WHISPER_SECONDS = 0.8; // real seconds a whisper bubble travels
-const FADE_SECONDS = 0.35; // real seconds of the pop and ring after a change
-const MAX_WHISPERS = 14; // more at once only makes mush
+const APPROACH_S = 0.9; // real seconds a teller walks over before the state changes
+const RETURN_S = 0.45; // real seconds a teller walks back after it
+const RING_S = 1.0; // real seconds the spreading ring lives
+const POP_S = 0.35; // real seconds of the pop after a change
+const MAX_TALKS = 16; // more at once only makes mush
 const INK = "#2b2620";
 const MUTED = "#7a7266";
+const SKIN = "#ffd9c4";
+
+const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+const ease = (x) => {
+  const v = clamp(x, 0, 1);
+  return v * v * (3 - 2 * v);
+};
 
 /** Turn the Python payload into typed arrays and per-event counts. */
 export function prepare(payload) {
@@ -43,6 +52,8 @@ export function prepare(payload) {
     prev: new Int8Array(n),
     since: new Float64Array(n),
     sinceKind: new Int8Array(n),
+    xs: new Float64Array(n),
+    ys: new Float64Array(n),
   };
   model.counts = countsOverEvents(model);
   return model;
@@ -85,13 +96,13 @@ export function stateAt(model, t) {
   cur.set(model.initial);
   prev.set(model.initial);
   since.fill(-1e9);
+  let lastTime = 0;
   const move = (kind) => (node, to) => {
     prev[node] = cur[node];
     cur[node] = to;
     since[node] = lastTime;
     sinceKind[node] = kind;
   };
-  let lastTime = 0;
   let k = 0;
   for (; k < ev.t.length && ev.t[k] <= t; k++) {
     lastTime = ev.t[k];
@@ -100,126 +111,220 @@ export function stateAt(model, t) {
   return k;
 }
 
-/** Share of people who heard the rumor at time t (prebunked people did not hear it). */
-export function heardAt(model, t) {
-  const { t: ct, r } = model.counts;
+/** Last index i with sorted[i] <= t (0 when none). */
+function lastIndex(sorted, t) {
   let lo = 0;
-  let hi = ct.length - 1;
+  let hi = sorted.length - 1;
   while (lo < hi) {
     const mid = (lo + hi + 1) >> 1;
-    if (ct[mid] <= t) lo = mid;
+    if (sorted[mid] <= t) lo = mid;
     else hi = mid - 1;
   }
-  return r[lo] - model.n0[2] / model.n;
+  return lo;
 }
 
-function glyph(ctx, x, y, r, color, squash, lean) {
+/** Share of people who heard the rumor at time t (prebunked people did not hear it). */
+export function heardAt(model, t) {
+  return model.counts.r[lastIndex(model.counts.t, t)] - model.n0[2] / model.n;
+}
+
+/** One little person; o carries the head shift and the shrug squash. */
+function glyph(ctx, x, y, r, color, o) {
   const bottom = y + 1.85 * r;
-  const bodyH = 1.5 * r * (1 - 0.18 * squash);
+  const bodyH = 1.5 * r * (1 - 0.18 * o.squash);
   ctx.fillStyle = color;
   ctx.beginPath();
-  ctx.ellipse(x + lean[0] * 0.5, bottom, 1.35 * r, bodyH, 0, Math.PI, 2 * Math.PI);
+  ctx.ellipse(x + o.headDx * 0.4, bottom, 1.35 * r, bodyH, 0, Math.PI, 2 * Math.PI);
   ctx.closePath();
   ctx.fill();
   ctx.beginPath();
-  ctx.arc(x + lean[0], y - 0.9 * r + lean[1] + squash * 0.25 * r, r, 0, 2 * Math.PI);
+  ctx.arc(x + o.headDx, y - 0.9 * r + o.headDy + o.squash * 0.25 * r, r, 0, 2 * Math.PI);
   ctx.fill();
 }
 
-/** Draw the network at model time t; `unit` is model time per real second. */
-export function drawScene(ctx, w, h, model, t, unit) {
-  const { n, pos, edges, ev, cur, prev, since, sinceKind } = model;
-  const next = stateAt(model, t);
-  const r = Math.min(9, Math.max(3.5, 0.17 * Math.sqrt((w * h) / n)));
-  const pad = 2.6 * r + 8;
-  const px = (v) => pad + v[0] * (w - 2 * pad);
-  const py = (v) => pad + v[1] * (h - 2 * pad);
+function bubble(ctx, x, y, r, color, alpha) {
+  const bw = 1.7 * r;
+  const bh = 1.05 * r;
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = "#fffdf8";
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(1, 0.16 * r);
+  ctx.beginPath();
+  ctx.roundRect(x - bw, y - bh, 2 * bw, 2 * bh, bh);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = color;
+  for (const dx of [-0.7, 0, 0.7]) {
+    ctx.beginPath();
+    ctx.arc(x + dx * r, y, 0.2 * r, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.lineWidth = 1;
+}
+
+/**
+ * Draw the network at model time t. `unit` is model time per real second,
+ * `view` {k, x, y} the camera, `clock` real seconds for idle motion (null: none).
+ */
+export function drawScene(ctx, w, h, model, t, unit, view, clock) {
+  const { n, pos, edges, ev, cur, prev, since, sinceKind, xs, ys } = model;
+  stateAt(model, t);
+  const r0 = clamp(0.17 * Math.sqrt((w * h) / n), 3.5, 9);
+  const r = r0 * view.k;
+  const pad = 2.6 * r0 + 8;
+  for (let i = 0; i < n; i++) {
+    xs[i] = (pad + pos[i][0] * (w - 2 * pad)) * view.k + view.x;
+    ys[i] = (pad + pos[i][1] * (h - 2 * pad)) * view.k + view.y;
+  }
   ctx.clearRect(0, 0, w, h);
 
   ctx.strokeStyle = "rgba(60,50,40,0.11)";
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (const [u, v] of edges) {
-    ctx.moveTo(px(pos[u]), py(pos[u]));
-    ctx.lineTo(px(pos[v]), py(pos[v]));
+    ctx.moveTo(xs[u], ys[u]);
+    ctx.lineTo(xs[v], ys[v]);
   }
   ctx.stroke();
 
-  // whispers in flight: events that happen within the next WHISPER_SECONDS
-  const window_ = WHISPER_SECONDS * unit;
-  const flights = [];
-  for (let k = next; k < ev.t.length && ev.t[k] <= t + window_; k++) {
-    if (ev.kind[k] <= BOTH_STOP) flights.push(k);
-  }
-  const shown = flights.slice(0, MAX_WHISPERS);
-  const lean = new Map();
-  for (const k of shown) {
-    const a = pos[ev.src[k]];
-    const b = pos[ev.dst[k]];
-    const dx = px(b) - px(a);
-    const dy = py(b) - py(a);
-    const len = Math.hypot(dx, dy) || 1;
-    const prog = 1 - (ev.t[k] - t) / window_;
-    const bump = Math.sin(Math.PI * Math.min(1, prog)) * 0.9 * r;
-    lean.set(ev.src[k], [(dx / len) * bump, (dy / len) * bump * 0.5]);
-    ctx.strokeStyle = ev.kind[k] === TELL ? "rgba(244,114,48,0.45)" : "rgba(122,114,102,0.35)";
-    ctx.setLineDash([4, 4]);
-    ctx.beginPath();
-    ctx.moveTo(px(a), py(a) - 0.9 * r);
-    ctx.lineTo(px(b), py(b) - 0.9 * r);
-    ctx.stroke();
-    ctx.setLineDash([]);
+  const talks = activeTalks(model, t, unit, xs, ys, r);
+  const walkers = new Map(); // teller -> {dx, dy}
+  const tilts = new Map(); // listener -> sideways head shift
+  for (const talk of talks) {
+    const best = walkers.get(talk.src);
+    if (!best || talk.f > best.f) walkers.set(talk.src, talk);
+    tilts.set(talk.dst, { dx: -talk.ux * 0.55 * r * talk.f, f: talk.f });
   }
 
-  const fade = FADE_SECONDS * unit;
-  const noLean = [0, 0];
-  for (const i of model.order) {
+  for (const talk of talks) {
+    ctx.strokeStyle = talk.tell ? "rgba(244,114,48,0.5)" : "rgba(122,114,102,0.4)";
+    ctx.globalAlpha = talk.f;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(xs[talk.src] + talk.dx, ys[talk.src] + talk.dy - 0.9 * r);
+    ctx.lineTo(xs[talk.dst], ys[talk.dst] - 0.9 * r);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+  }
+
+  const sway = clock !== null;
+  const margin = 4 * r;
+  const drawPerson = (i) => {
+    const walk = walkers.get(i);
+    const tilt = tilts.get(i);
     const since_ = t - since[i];
-    // the new color shows at once; a short pop and a ring make the change visible
-    const q = since_ >= 0 && since_ < fade ? since_ / fade : 1;
-    const pop = 1 + 0.4 * (1 - q) * (1 - q);
+    const q = since_ >= 0 && since_ < POP_S * unit ? since_ / (POP_S * unit) : 1;
     const shrug = cur[i] === 2 && sinceKind[i] <= BOTH_STOP && sinceKind[i] !== TELL;
-    const squash = shrug && since_ < 2 * fade ? Math.sin((Math.PI * since_) / (2 * fade)) : 0;
-    glyph(ctx, px(pos[i]), py(pos[i]), r * pop, STATE_COLORS[cur[i]], squash, lean.get(i) ?? noLean);
-    if (since_ >= 0 && since_ < 1.4 * fade && prev[i] !== cur[i]) {
-      const q = since_ / (1.4 * fade);
+    const squash = shrug && since_ >= 0 && since_ < 2 * POP_S * unit
+      ? Math.sin((Math.PI * since_) / (2 * POP_S * unit))
+      : 0;
+    const bob = sway ? Math.sin(clock * 1.7 + i * 1.9) * 0.07 * r : 0;
+    const drift = sway ? Math.sin(clock * 1.1 + i * 2.3) * 0.05 * r : 0;
+    const x = xs[i] + drift + (walk ? walk.dx : 0);
+    const y = ys[i] + bob + (walk ? walk.dy : 0);
+    if (x < -margin || y < -margin || x > w + margin || y > h + margin) return;
+    const pop = 1 + 0.4 * (1 - q) * (1 - q);
+    glyph(ctx, x, y, r * pop, STATE_COLORS[cur[i]], {
+      squash,
+      headDx: tilt ? tilt.dx : 0,
+      headDy: 0,
+    });
+    if (since_ >= 0 && since_ < RING_S * unit && prev[i] !== cur[i]) {
+      const p = since_ / (RING_S * unit);
       ctx.strokeStyle = STATE_COLORS[cur[i]];
-      ctx.globalAlpha = 1 - q;
-      ctx.lineWidth = 2;
+      ctx.globalAlpha = 0.6 * (1 - p);
+      ctx.lineWidth = Math.max(1.5, 0.25 * r);
       ctx.beginPath();
-      ctx.arc(px(pos[i]), py(pos[i]) - 0.9 * r, r * (1.2 + 1.8 * q), 0, 2 * Math.PI);
+      ctx.arc(x, y - 0.9 * r, r * (1.2 + 3.4 * ease(p)), 0, 2 * Math.PI);
       ctx.stroke();
       ctx.globalAlpha = 1;
       ctx.lineWidth = 1;
     }
-  }
+  };
+  for (const i of model.order) if (!walkers.has(i)) drawPerson(i);
+  for (const i of model.order) if (walkers.has(i)) drawPerson(i);
 
-  for (const k of shown) drawBubble(ctx, px, py, pos, ev, k, t, window_, r);
+  for (const talk of talks) drawWhisper(ctx, talk, xs, ys, r, tilts, clock ?? 0);
 }
 
-function drawBubble(ctx, px, py, pos, ev, k, t, window_, r) {
-  const a = pos[ev.src[k]];
-  const b = pos[ev.dst[k]];
-  const q = Math.min(1, Math.max(0, 1 - (ev.t[k] - t) / window_));
-  const x = px(a) + (px(b) - px(a)) * q;
-  const y = py(a) + (py(b) - py(a)) * q - 0.9 * r - 1.2 * r;
-  const tell = ev.kind[k] === TELL;
-  const bw = 1.7 * r;
-  const bh = 1.05 * r;
-  ctx.fillStyle = "#fffdf8";
-  ctx.strokeStyle = tell ? STATE_COLORS[1] : MUTED;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.roundRect(x - bw, y - bh, 2 * bw, 2 * bh, bh);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = ctx.strokeStyle;
-  for (const dx of [-0.7, 0, 0.7]) {
-    ctx.beginPath();
-    ctx.arc(x + dx * r, y, 0.2 * r, 0, 2 * Math.PI);
-    ctx.fill();
+/** Talks that are happening now: the teller walks over, whispers, walks back. */
+function activeTalks(model, t, unit, xs, ys, r) {
+  const { ev } = model;
+  const before = APPROACH_S * unit;
+  const after = RETURN_S * unit;
+  const total = before + after;
+  const share = APPROACH_S / (APPROACH_S + RETURN_S);
+  const found = [];
+  let k = lastIndex(ev.t, t - after);
+  if (ev.t[k] < t - after) k += 1;
+  for (; k < ev.t.length && ev.t[k] - before <= t; k++) {
+    if (ev.kind[k] > BOTH_STOP) continue;
+    const phase = (t - (ev.t[k] - before)) / total;
+    const f = phase < share ? ease(phase / share) : ease((1 - phase) / (1 - share));
+    const src = ev.src[k];
+    const dst = ev.dst[k];
+    const vx = xs[dst] - xs[src];
+    const vy = ys[dst] - ys[src];
+    const dist = Math.hypot(vx, vy) || 1;
+    const stop = Math.max(0, dist - 2.8 * r);
+    found.push({
+      src, dst, f, phase, tell: ev.kind[k] === TELL,
+      ux: vx / dist, uy: vy / dist,
+      dx: (vx / dist) * stop * f, dy: (vy / dist) * stop * f,
+      gap: Math.abs(ev.t[k] - t),
+    });
   }
-  ctx.lineWidth = 1;
+  return found.sort((a, b) => a.gap - b.gap).slice(0, MAX_TALKS);
+}
+
+/** Cupped hand, sound arcs, bubble over the teller, glowing ear on the listener. */
+function drawWhisper(ctx, talk, xs, ys, r, tilts, clock) {
+  const { src, dst, f, ux, uy, tell } = talk;
+  const color = tell ? STATE_COLORS[1] : MUTED;
+  const hx = xs[src] + talk.dx;
+  const hy = ys[src] + talk.dy - 0.9 * r;
+  if (f > 0.55) {
+    const strength = (f - 0.55) / 0.45;
+    ctx.fillStyle = SKIN;
+    ctx.beginPath();
+    ctx.arc(hx + ux * r * 0.95, hy + uy * r * 0.95 + 0.35 * r, 0.33 * r, 0, 2 * Math.PI);
+    ctx.fill();
+    const angle = Math.atan2(uy, ux);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(1.2, 0.17 * r);
+    for (let j = 0; j < 3; j++) {
+      const wave = (clock * 2.4 + j / 3) % 1;
+      ctx.globalAlpha = strength * (1 - wave) * 0.9;
+      ctx.beginPath();
+      ctx.arc(hx + ux * r * 1.1, hy + uy * r * 1.1, r * (0.45 + 1.0 * wave), angle - 0.75, angle + 0.75);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 1;
+  }
+  const tilt = tilts.get(dst);
+  const lx = xs[dst] + (tilt ? tilt.dx : 0);
+  const ly = ys[dst] - 0.9 * r;
+  const ex = lx - ux * r * 0.98;
+  const ey = ly - uy * r * 0.98;
+  ctx.fillStyle = SKIN;
+  ctx.beginPath();
+  ctx.arc(ex, ey, 0.26 * r, 0, 2 * Math.PI);
+  ctx.fill();
+  if (f > 0.6) {
+    const pulse = 0.5 + 0.5 * Math.sin(clock * 9);
+    ctx.strokeStyle = STATE_COLORS[1];
+    ctx.globalAlpha = 0.7 * (f - 0.6) / 0.4;
+    ctx.lineWidth = Math.max(1, 0.15 * r);
+    ctx.beginPath();
+    ctx.arc(ex, ey, r * (0.45 + 0.25 * pulse), 0, 2 * Math.PI);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 1;
+  }
+  if (f > 0.3) bubble(ctx, hx, hy - 2.1 * r, r, color, clamp((f - 0.3) / 0.4, 0, 1));
 }
 
 /** I, S, R of the run up to time t, the ODE dashed, the debunking moment dotted. */
@@ -247,11 +352,10 @@ export function drawCurves(ctx, w, h, model, t, cutAt) {
   ctx.textAlign = "left";
   ctx.fillText("час", w - m.r - 22, h - 8);
 
-  const names = [["i", 0], ["s", 1], ["r", 2]];
   ctx.setLineDash([4, 4]);
   ctx.lineWidth = 1.5;
   ctx.globalAlpha = 0.55;
-  for (const [key, s] of names) {
+  for (const [key, s] of [["i", 0], ["s", 1], ["r", 2]]) {
     ctx.strokeStyle = STATE_COLORS[s];
     ctx.beginPath();
     model.ode.t.forEach((tt, j) => {
@@ -289,17 +393,6 @@ export function drawCurves(ctx, w, h, model, t, cutAt) {
     ctx.lineTo(x(Math.min(t, tMax)), y(arr[lastIndex(ct, t)]));
     ctx.stroke();
   }
-}
-
-function lastIndex(sorted, t) {
-  let lo = 0;
-  let hi = sorted.length - 1;
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1;
-    if (sorted[mid] <= t) lo = mid;
-    else hi = mid - 1;
-  }
-  return lo;
 }
 
 /** Final counts replayed in JS must match what Python reported. */

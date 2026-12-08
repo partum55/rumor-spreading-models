@@ -8,6 +8,15 @@ const HOME = "/home/pyodide";
 
 const progress = (text) => self.postMessage({ type: "progress", text });
 
+// a proxy or tunnel can answer with an empty or error page: say which file and which status
+async function fetchChecked(path) {
+  const response = await fetch(path, { cache: "no-cache" });
+  if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
+  const body = await response.text();
+  if (!body) throw new Error(`${path}: порожня відповідь (HTTP ${response.status})`);
+  return body;
+}
+
 async function init() {
   progress("Запускаю Python у браузері…");
   const pyodide = await loadPyodide({ indexURL: INDEX_URL });
@@ -18,7 +27,7 @@ async function init() {
   if (table?.networkx) table.networkx.depends = [];
   await pyodide.loadPackage(["numpy", "scipy", "networkx"]);
   progress("Підключаю наш пакет…");
-  const files = await (await fetch("py/files.json")).json();
+  const files = JSON.parse(await fetchChecked("py/files.json"));
   const dirs = new Set(files.map((f) => f.slice(0, f.lastIndexOf("/"))));
   for (const dir of [...dirs].sort()) {
     // mkdirTree is idempotent on existing paths
@@ -26,8 +35,7 @@ async function init() {
   }
   await Promise.all(
     files.map(async (file) => {
-      const text = await (await fetch(`py/${file}`)).text();
-      pyodide.FS.writeFile(`${HOME}/${file}`, text);
+      pyodide.FS.writeFile(`${HOME}/${file}`, await fetchChecked(`py/${file}`));
     }),
   );
   pyodide.runPython(`import sys; sys.path.insert(0, "${HOME}")`);

@@ -256,6 +256,7 @@ async function run() {
     if (!selfCheck(model)) errorEl.hidden = false;
     return { model, title: titles[i], cutAt: jobs[i].t_c };
   });
+  Object.assign(view, { k: 1, x: 0, y: 0 });
   buildStages();
   renderTheory();
   restart(true);
@@ -274,6 +275,7 @@ function buildStages() {
     stage.stat = section.querySelector(".stat");
     stage.scene = section.querySelector(".scene");
     stage.curves = section.querySelector(".curves");
+    attachCamera(stage.scene);
     stagesEl.append(section);
   }
 }
@@ -318,24 +320,64 @@ function draw() {
   clock.textContent = `t = ${num(play.t, 1)}`;
   for (const stage of stages) {
     const [sctx, sw, sh] = fit(stage.scene);
-    drawScene(sctx, sw, sh, stage.model, play.t, unit());
+    drawScene(sctx, sw, sh, stage.model, play.t, unit(), view, reduceMotion ? null : seconds);
     const [cctx, cw, ch] = fit(stage.curves);
     drawCurves(cctx, cw, ch, stage.model, play.t, stage.cutAt);
     const heard = heardAt(stage.model, play.t);
     const done = play.t >= stage.model.tEnd;
-    stage.stat.innerHTML = `${done ? "дізналось" : "дізнались зараз"}: <b>${pct(heard)}</b>`;
+    const text = `${done ? "дізналось" : "дізнались зараз"}: <b>${pct(heard)}</b>`;
+    if (stage.statText !== text) stage.stat.innerHTML = stage.statText = text;
   }
+}
+
+// ---------- camera: wheel zooms, drag pans, double click resets ----------
+const view = { k: 1, x: 0, y: 0 };
+let seconds = 0; // real time for idle sway
+
+function clampView(canvas) {
+  view.k = Math.min(6, Math.max(1, view.k));
+  // keep the picture covering the canvas
+  view.x = Math.min(0, Math.max(canvas.clientWidth * (1 - view.k), view.x));
+  view.y = Math.min(0, Math.max(canvas.clientHeight * (1 - view.k), view.y));
+}
+
+function attachCamera(canvas) {
+  canvas.addEventListener("wheel", (event) => {
+    event.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const mx = event.clientX - rect.left;
+    const my = event.clientY - rect.top;
+    const next = Math.min(6, Math.max(1, view.k * Math.exp(-event.deltaY * 0.0015)));
+    view.x = mx - ((mx - view.x) * next) / view.k;
+    view.y = my - ((my - view.y) * next) / view.k;
+    view.k = next;
+    clampView(canvas);
+  }, { passive: false });
+  let drag = null;
+  canvas.addEventListener("pointerdown", (event) => {
+    drag = { x: event.clientX, y: event.clientY, vx: view.x, vy: view.y };
+    canvas.setPointerCapture(event.pointerId);
+  });
+  canvas.addEventListener("pointermove", (event) => {
+    if (!drag) return;
+    view.x = drag.vx + event.clientX - drag.x;
+    view.y = drag.vy + event.clientY - drag.y;
+    clampView(canvas);
+  });
+  canvas.addEventListener("pointerup", () => (drag = null));
+  canvas.addEventListener("dblclick", () => Object.assign(view, { k: 1, x: 0, y: 0 }));
 }
 
 let last = performance.now();
 function frame(now) {
   const dt = (now - last) / 1000;
   last = now;
+  seconds = now / 1000;
   if (play.playing) {
     play.t = Math.min(play.end, play.t + dt * unit());
     if (play.t >= play.end) play.playing = false;
-    draw();
   }
+  if (stages.length) draw(); // every frame: people sway and the camera moves even when paused
   requestAnimationFrame(frame);
 }
 
