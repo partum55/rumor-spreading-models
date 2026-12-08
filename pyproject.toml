@@ -4,8 +4,9 @@ version = "0.1.0"
 description = "Mathematical analysis and simulation of rumor spreading models (Daley–Kendall, Maki–Thompson)"
 readme = "README.md"
 authors = [
-    { name = "Nazar", email = "partumyt@gmail.com" },
-    { name = "Maryna Ohinska" },
+    { name = "Nazar", email = "mykhailyshchuk.pn@ucu.edu.ua" },
+    { name = "Maryna Ohinska", email = "ohinska.pn@ucu.edu.ua" },
+    { name = "Ruslan Dovhai", email = "dovhai.pn@ucu.edu.ua" }
 ]
 requires-python = ">=3.14"
 dependencies = [

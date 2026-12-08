@@ -2,11 +2,11 @@
 
 Стан на 2026-12-08 (ніч). Готово: `mathematical_foundation.md` (з забуванням і prebunking), `model_specification.md`,
 `analytical_analysis.md` (виведення з доведеннями, розділи 1–11), `computational_experiments.md` (16 рисунків з підписами),
-`relevance.md`, `references.bib` (21 джерело). Код готовий: 199 тестів, усі рисунки `figures/01`–`16` і
+`relevance.md`, `literature_review.md`, `references.bib` (27 джерел). Код готовий: 199 тестів, усі рисунки `figures/01`–`16` і
 `results/key_numbers.csv` генерує одна команда `uv run rumor-spreading-models`, вебзастосунок `rumor-spreading.partum55.me`.
-Порожні: `literature_review.md`, `report/main.md`, слайди.
+Порожні: `report/main.md`, слайди.
 
-Головне, що лишилось: перевірити `analytical_analysis.md` командою, огляд літератури, слайди, звіт.
+Головне, що лишилось: перевірити `analytical_analysis.md` командою, слайди, звіт.
 
 Порядок відповідає вагам у рубриці. Зроблене відмічаємо тут.
 
@@ -43,7 +43,7 @@
 - [x] Прибрано `sympy`, `plotly`, `jupyterlab`, `ipykernel`; дизайн застосунку перенесено в `app/DESIGN.md`
       (у `.assetsignore`, на сайт не потрапляє), папки `docs/` і `experiments/` більше немає.
 - [ ] Перенумерувати рисунки в порядку звіту (прибрати `10b`, 16 після 15), коли виберемо рисунки для слайдів.
-- [ ] Дописати решту команди в `authors` у `pyproject.toml`.
+- [x] Дописати решту команди в `authors` у `pyproject.toml`.
 
 ## 3. Глибина (0.2): ключові слова
 
@@ -51,11 +51,15 @@
 |---|---|
 | rumor spreading, compartmental models, Daley–Kendall, Maki–Thompson, ISS | покриті в `mathematical_foundation.md` |
 | mean-field approximation | графіки `05`, `07`, `08`, `09_kurtz`, текст у `analytical_analysis.md`, розділ 9 |
-| social network diffusion | є код, `08`, `16`, GIF і застосунок; бракує тексту і теорії (Moreno, Nekovee) |
+| social network diffusion | код, `08`, `16`, GIF, застосунок, теорія в `literature_review.md`, розділ 3 |
 | sensitivity analysis | код, `04_elasticity`, `14_sensitivity` (Sobol), виведення в `analytical_analysis.md`, розділ 8 |
 
-- [ ] `research/literature_review.md`: класичні моделі, мережеві моделі (Zanette, Moreno, Nekovee),
-      сучасні застосування (наприклад, дані з Twitter).
+- [x] `research/literature_review.md`: класичні моделі (Kermack–McKendrick, DK, MT, Sudbury, Pittel), Kurtz і Gillespie,
+      мережі (ER, WS, BA, Pastor-Satorras–Vespignani, Zanette, Moreno, Nekovee), дані (Vosoughi 2018, Jin, Chuai),
+      сучасні розширення (IPSR, Coletti, Fakih), таблиця «що звідки». Нові джерела в `references.bib`: Vosoughi, Pastor-Satorras,
+      Watts–Strogatz, Barabási–Albert, Erdős–Rényi, Gillespie.
+- [ ] Знахідка: Moreno et al. (2004) при $\lambda = \alpha = 1$, $\langle k \rangle = 6$ мають 0.813 на малому світі і 0.592 на
+      безмасштабній мережі; у нас 0.567 і 0.491 ($\langle k \rangle = 10$). Той самий порядок, але наш малий світ нижчий: різні $p$ і $k$.
 
 ## 4. Презентація (0.2): графіки
 
