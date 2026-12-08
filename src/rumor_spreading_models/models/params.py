@@ -38,6 +38,13 @@ class ModelParams:
         return self.beta / self.alpha
 
     @property
+    def delta_ratio(self) -> float:
+        # forgetting relative to the pair-meeting time scale: that scale is alpha
+        # in MT and 2*alpha in DK, so it enters the reduced system as d = delta/scale
+        scale = self.alpha if self.model == "MT" else 2 * self.alpha
+        return self.delta / scale
+
+    @property
     def s0(self) -> float:
         return self.k / self.N
 
