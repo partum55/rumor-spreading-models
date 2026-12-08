@@ -4,8 +4,12 @@ import pytest
 from rumor_spreading_models.analysis.equilibria import r_inf_limit, s_max_limit
 from rumor_spreading_models.analysis.invariants import first_integral
 from rumor_spreading_models.models.params import ModelParams
+from rumor_spreading_models.simulation.monte_carlo import (
+    fractions_on_grid,
+    run_monte_carlo,
+)
 from rumor_spreading_models.simulation.ode import S_STOP, solve_ode
-from rumor_spreading_models.simulation.stochastic import simulate
+from rumor_spreading_models.simulation.stochastic import RunResult, simulate
 
 MT = ModelParams("MT", beta=1.0, alpha=1.0)
 DK = ModelParams("DK", beta=1.0, alpha=1.0)
@@ -152,3 +156,63 @@ def test_ssa_peak_time_near_ode(params: ModelParams) -> None:
 def test_ssa_rejects_invalid_sizes(n_people: int, k: int) -> None:
     with pytest.raises(ValueError):
         simulate(MT, n_people=n_people, k=k, seed=0)
+
+
+# --- Monte Carlo ---
+
+
+def test_grid_takes_last_state_before_each_point() -> None:
+    # hand-made run: events at t = 1 and t = 3, N = 4
+    run = RunResult(
+        params=MT,
+        n_people=4,
+        k=1,
+        seed=0,
+        t=np.array([0.0, 1.0, 3.0]),
+        n_ignorants=np.array([3, 2, 2]),
+        n_spreaders=np.array([1, 2, 1]),
+        n_stiflers=np.array([0, 0, 1]),
+        r_inf=0.25,
+        s_max=0.5,
+        t_peak=1.0,
+        t_end=3.0,
+    )
+    grid = np.array([0.0, 0.5, 1.0, 2.9, 3.0, 10.0])
+    spreaders = fractions_on_grid(run, grid)[1] * 4
+    np.testing.assert_array_equal(spreaders, [1, 1, 2, 2, 1, 1])
+
+
+def test_mc_same_seed_same_batch() -> None:
+    first = run_monte_carlo(MT, n_people=300, n_runs=5, seed=10)
+    second = run_monte_carlo(MT, n_people=300, n_runs=5, seed=10)
+    np.testing.assert_array_equal(first.fractions, second.fractions)
+
+
+def test_mc_runs_differ() -> None:
+    batch = run_monte_carlo(MT, n_people=300, n_runs=5, seed=10)
+    assert np.unique(batch.r_inf).size > 1
+
+
+def test_mc_fractions_sum_to_one() -> None:
+    batch = run_monte_carlo(DK, n_people=300, n_runs=5, seed=10)
+    np.testing.assert_allclose(batch.fractions.sum(axis=1), 1.0)
+
+
+@pytest.mark.parametrize("params", BOTH)
+def test_mc_mean_close_to_ode(params: ModelParams) -> None:
+    # k grows with N, so the mean follows the ODE (kurtz1970solutions)
+    batch = run_monte_carlo(params, n_people=5_000, k=50, n_runs=20, seed=0)
+    ode = solve_ode(params, s0=50 / 5_000)
+    ode_s = np.interp(batch.t, ode.t, ode.s_frac)
+    np.testing.assert_allclose(batch.mean[1], ode_s, atol=0.02)
+
+
+def test_mc_mean_final_size_near_limit() -> None:
+    batch = run_monte_carlo(MT, n_people=5_000, k=1, n_runs=50, seed=0)
+    assert batch.r_inf.mean() == pytest.approx(r_inf_limit(1.0), abs=0.01)
+
+
+@pytest.mark.parametrize(("n_runs", "n_grid"), [(0, 100), (5, 1)])
+def test_mc_rejects_invalid_sizes(n_runs: int, n_grid: int) -> None:
+    with pytest.raises(ValueError):
+        run_monte_carlo(MT, n_people=100, n_runs=n_runs, seed=0, n_grid=n_grid)
