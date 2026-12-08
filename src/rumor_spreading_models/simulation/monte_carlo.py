@@ -46,6 +46,32 @@ def fractions_on_grid(run: RunResult, grid: np.ndarray) -> np.ndarray:
     return counts[:, idx] / run.n_people
 
 
+def batch_from_runs(runs: list[RunResult], *, n_grid: int = 500) -> MonteCarloResult:
+    """Put runs of the same setup (well-mixed or on a graph) on a shared grid.
+
+    The grid spans 0 to the latest end time over all runs.
+    """
+    if not runs:
+        raise ValueError("runs must not be empty")
+    if n_grid < 2:
+        raise ValueError(f"n_grid must be >= 2, got {n_grid}")
+
+    t_end = np.array([run.t_end for run in runs])
+    grid = np.linspace(0.0, t_end.max(), n_grid)
+    return MonteCarloResult(
+        params=runs[0].params,
+        n_people=runs[0].n_people,
+        k=runs[0].k,
+        seeds=np.array([run.seed for run in runs]),
+        t=grid,
+        fractions=np.stack([fractions_on_grid(run, grid) for run in runs]),
+        r_inf=np.array([run.r_inf for run in runs]),
+        s_max=np.array([run.s_max for run in runs]),
+        t_peak=np.array([run.t_peak for run in runs]),
+        t_end=t_end,
+    )
+
+
 def run_monte_carlo(
     params: ModelParams,
     *,
@@ -55,32 +81,18 @@ def run_monte_carlo(
     seed: int,
     n_grid: int = 500,
 ) -> MonteCarloResult:
-    """Run n_runs independent trajectories with seeds seed, seed + 1, ...
+    """Run n_runs well-mixed trajectories with seeds seed, seed + 1, ...
 
-    The grid spans 0 to the latest end time over all runs.
     With k = 1 the start time of the rumor is random, so the mean trajectory
     is smeared out; compare it with the ODE only when k grows with n_people.
     """
     if n_runs < 1:
         raise ValueError(f"n_runs must be >= 1, got {n_runs}")
-    if n_grid < 2:
-        raise ValueError(f"n_grid must be >= 2, got {n_grid}")
 
     # default_rng hashes each seed through SeedSequence, so consecutive
     # integer seeds still give independent streams
-    seeds = np.arange(seed, seed + n_runs)
-    runs = [simulate(params, n_people=n_people, k=k, seed=int(s)) for s in seeds]
-    t_end = np.array([run.t_end for run in runs])
-    grid = np.linspace(0.0, t_end.max(), n_grid)
-    return MonteCarloResult(
-        params=params,
-        n_people=n_people,
-        k=k,
-        seeds=seeds,
-        t=grid,
-        fractions=np.stack([fractions_on_grid(run, grid) for run in runs]),
-        r_inf=np.array([run.r_inf for run in runs]),
-        s_max=np.array([run.s_max for run in runs]),
-        t_peak=np.array([run.t_peak for run in runs]),
-        t_end=t_end,
-    )
+    runs = [
+        simulate(params, n_people=n_people, k=k, seed=s)
+        for s in range(seed, seed + n_runs)
+    ]
+    return batch_from_runs(runs, n_grid=n_grid)
