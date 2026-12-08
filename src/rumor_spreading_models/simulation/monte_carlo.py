@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from rumor_spreading_models.models.params import ModelParams
+from rumor_spreading_models.models.params import Intervention, ModelParams
 from rumor_spreading_models.simulation.stochastic import RunResult, simulate
 
 
@@ -22,6 +22,8 @@ class MonteCarloResult:
     s_max: np.ndarray  # (n_runs,)
     t_peak: np.ndarray  # (n_runs,)
     t_end: np.ndarray  # (n_runs,)
+    p: float = 0.0  # initial share of stiflers (prebunking)
+    intervention: Intervention | None = None
 
     @property
     def mean(self) -> np.ndarray:
@@ -54,6 +56,8 @@ def run_monte_carlo(
     n_runs: int,
     seed: int,
     n_grid: int = 500,
+    p: float = 0.0,
+    intervention: Intervention | None = None,
 ) -> MonteCarloResult:
     """Run n_runs independent trajectories with seeds seed, seed + 1, ...
 
@@ -69,7 +73,12 @@ def run_monte_carlo(
     # default_rng hashes each seed through SeedSequence, so consecutive
     # integer seeds still give independent streams
     seeds = np.arange(seed, seed + n_runs)
-    runs = [simulate(params, n_people=n_people, k=k, seed=int(s)) for s in seeds]
+    runs = [
+        simulate(
+            params, n_people=n_people, k=k, seed=int(s), p=p, intervention=intervention
+        )
+        for s in seeds
+    ]
     t_end = np.array([run.t_end for run in runs])
     grid = np.linspace(0.0, t_end.max(), n_grid)
     return MonteCarloResult(
@@ -83,4 +92,6 @@ def run_monte_carlo(
         s_max=np.array([run.s_max for run in runs]),
         t_peak=np.array([run.t_peak for run in runs]),
         t_end=t_end,
+        p=p,
+        intervention=intervention,
     )
