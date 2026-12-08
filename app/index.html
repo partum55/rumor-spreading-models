@@ -32,7 +32,45 @@
     </ul>
   </header>
 
-  <main class="layout">
+  <!-- 1. download and start Python -->
+  <section id="view-loading" class="boot" role="status">
+    <div class="boot-box">
+      <div class="whisper"><span></span><span></span><span></span></div>
+      <p id="loading-text" class="boot-text">Завантажую Python для браузера…</p>
+      <div id="progress" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="progress-bar"></div>
+      </div>
+      <p class="boot-hint"><span id="progress-pct">0%</span> · Перший раз це кілька секунд, далі браузер візьме все з кешу.</p>
+      <button id="retry" hidden>Спробувати ще раз</button>
+    </div>
+  </section>
+
+  <!-- 2. choose a built-in run or set your own parameters -->
+  <main id="view-setup" class="setup" hidden>
+    <section>
+      <h2>Готові сценарії</h2>
+      <div id="presets" class="preset-grid"></div>
+    </section>
+
+    <section class="card">
+      <h2>Або свій запуск</h2>
+      <div id="controls" class="controls"></div>
+      <div class="setup-bar">
+        <div class="field view-field">
+          <label>Вигляд сцени</label>
+          <div class="seg" role="group" aria-label="Вигляд сцени">
+            <button id="view3d" aria-pressed="true">3D</button>
+            <button id="view2d" aria-pressed="false">2D</button>
+          </div>
+        </div>
+        <button id="start" class="primary">Запустити</button>
+      </div>
+      <p id="error" class="error" hidden></p>
+    </section>
+  </main>
+
+  <!-- 3. the run -->
+  <main id="view-run" class="layout" hidden>
     <section class="left">
       <div id="stages" class="stages"></div>
       <div class="transport">
@@ -42,10 +80,6 @@
         </button>
         <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Час">
         <span id="clock" class="clock">t = 0.0</span>
-        <div class="seg" role="group" aria-label="Вигляд сцени">
-          <button id="view2d" aria-pressed="true">2D</button>
-          <button id="view3d" aria-pressed="false">3D</button>
-        </div>
         <label class="speed">швидкість
           <select id="speed">
             <option value="0.5">×0,5</option>
@@ -55,36 +89,25 @@
           </select>
         </label>
       </div>
-      <p class="hint" id="hint">Колесо миші наближає, перетягування рухає камеру, подвійний клік повертає. Кільця розходяться від тих, хто щойно дізнався.</p>
-      <p id="error" class="error" hidden></p>
+      <p class="hint" id="hint"></p>
+      <p id="run-error" class="error" hidden></p>
     </section>
 
     <aside class="side">
       <section class="card">
-        <h2>Сценарії</h2>
-        <div id="presets" class="presets"></div>
+        <div class="side-actions">
+          <button id="back" class="ghost">← До вибору</button>
+          <button id="reroll" class="ghost">Інший запуск</button>
+        </div>
+        <dl id="summary" class="summary"></dl>
       </section>
 
       <section class="card" id="theory">
         <h2>Формула проти запуску</h2>
         <div id="theory-body"></div>
       </section>
-
-      <details class="card" open>
-        <summary>Налаштування</summary>
-        <div id="controls" class="controls"></div>
-      </details>
     </aside>
   </main>
-
-  <div id="loading" class="loading" role="status">
-    <div class="loading-box">
-      <div class="whisper"><span></span><span></span><span></span></div>
-      <p id="loading-text">Запускаю Python у браузері…</p>
-      <p class="loading-hint">Перший раз це кілька секунд, далі браузер візьме все з кешу.</p>
-      <button id="retry" hidden>Спробувати ще раз</button>
-    </div>
-  </div>
 
   <noscript><p class="error">Для цієї сторінки потрібен JavaScript.</p></noscript>
   <script type="module" src="main.js"></script>

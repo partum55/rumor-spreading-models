@@ -1,19 +1,53 @@
 import { drawCurves, drawScene, heardAt, prepare, selfCheck } from "./render.js";
 
 const PLAY_SECONDS = 18; // a whole run lasts this long at speed x1
+const $ = (id) => document.getElementById(id);
 
-// ---------- worker bridge ----------
+// ---------- three pages: loading -> choose -> run ----------
+const views = { loading: $("view-loading"), setup: $("view-setup"), run: $("view-run") };
+let current = "loading";
+
+function show(name) {
+  if (current === "run" && name !== "run") play.playing = false;
+  current = name;
+  for (const [key, el] of Object.entries(views)) el.hidden = key !== name;
+  window.scrollTo(0, 0);
+}
+
+// ---------- loading: worker bridge and progress bar ----------
 const worker = new Worker(new URL("worker.js", import.meta.url), { type: "module" });
-const loading = document.getElementById("loading");
-const loadingText = document.getElementById("loading-text");
 let latestId = 0;
 const waiting = new Map();
+let shown = 0; // percent the bar shows
+let cap = 0; // where the current step ends; the bar creeps toward it between messages
+
+function paintProgress() {
+  $("progress-bar").style.width = `${shown}%`;
+  $("progress-pct").textContent = `${Math.floor(shown)}%`;
+  $("progress").setAttribute("aria-valuenow", String(Math.floor(shown)));
+}
+
+const creep = setInterval(() => {
+  if (shown < cap - 1) {
+    shown += (cap - shown) * 0.04;
+    paintProgress();
+  }
+}, 150);
 
 worker.onmessage = ({ data }) => {
-  if (data.type === "progress") loadingText.textContent = data.text;
-  else if (data.type === "ready") loading.hidden = true;
-  else if (data.type === "fatal") showFatal(data.error);
-  else {
+  if (data.type === "progress") {
+    $("loading-text").textContent = data.text;
+    shown = Math.max(shown, data.pct);
+    cap = data.next;
+    paintProgress();
+  } else if (data.type === "ready") {
+    clearInterval(creep);
+    shown = 100;
+    paintProgress();
+    setTimeout(() => show("setup"), 300);
+  } else if (data.type === "fatal") {
+    showFatal(data.error);
+  } else {
     const job = waiting.get(data.id);
     waiting.delete(data.id);
     if (!job) return;
@@ -25,12 +59,13 @@ worker.onmessage = ({ data }) => {
 worker.onerror = (event) => showFatal(event.message);
 
 function showFatal(text) {
+  clearInterval(creep);
   const reason = text || "не вдалося завантажити файли з мережі";
-  loadingText.textContent = `Не вдалося запустити Python (${reason}). Перевірте інтернет і спробуйте ще раз.`;
-  const retry = document.getElementById("retry");
-  retry.hidden = false;
-  retry.onclick = () => location.reload();
+  $("loading-text").textContent = `Не вдалося запустити Python (${reason}). Перевірте інтернет і спробуйте ще раз.`;
+  $("retry").hidden = false;
+  $("retry").onclick = () => location.reload();
   document.querySelector(".whisper").hidden = true;
+  $("progress").hidden = true;
 }
 
 /** Send one batch of scenarios; resolves to null if a newer batch was sent meanwhile. */
@@ -47,6 +82,7 @@ const DEFAULTS = {
   graph: "ba", n: 200, model: "MT", rho: 3, delta: 0, p: 0, k: 1, seed: 1,
   cut: false, tc: 1.5, af: 4, compare: false,
 };
+const GRAPH_NAMES = { ba: "З хабами", ws: "Тісна група", er: "Випадкова" };
 
 const PRESETS = [
   {
@@ -87,10 +123,10 @@ function pct(v) {
 }
 
 let cfg = { ...DEFAULTS, ...PRESETS[0].cfg };
-let activePreset = 0;
+let mode3d = true; // 3D is the default view; the choice page has the toggle
 
-// ---------- controls ----------
-const controlsEl = document.getElementById("controls");
+// ---------- choose page: the parameter form ----------
+const controlsEl = $("controls");
 const inputs = {};
 
 function field(labelHtml, control) {
@@ -125,15 +161,13 @@ function buildControls() {
     Object.assign(el, { type: "range", min: s.min, max: s.max, step: s.step });
     el.oninput = () => change(s.key, Number(el.value));
     inputs[s.key] = el;
-    const wrap = field(`<label>${s.label}<output id="out-${s.key}"></output></label>`, el);
-    controlsEl.append(wrap);
+    controlsEl.append(field(`<label>${s.label}<output id="out-${s.key}"></output></label>`, el));
   }
-  controlsEl.append(Object.assign(document.createElement("div"), { className: "rule" }));
   controlsEl.append(checkbox("cut", "Втручання: дебанкінг підвищує α"));
-  const row = document.createElement("div");
-  row.className = "row";
-  row.append(slider("tc", "t_c: коли", 0, 8, 0.1, (v) => num(v, 1)), slider("af", "підняти α у", 1.5, 8, 0.5, (v) => `×${num(v, 1)}`));
-  controlsEl.append(row);
+  controlsEl.append(
+    slider("tc", "t_c: коли", 0, 8, 0.1, (v) => num(v, 1)),
+    slider("af", "підняти α у", 1.5, 8, 0.5, (v) => `×${num(v, 1)}`),
+  );
   controlsEl.append(checkbox("compare", "Показати поруч без втручання"));
   const seed = document.createElement("input");
   Object.assign(seed, { type: "number", min: 0, step: 1 });
@@ -141,7 +175,7 @@ function buildControls() {
   inputs.seed = seed;
   const dice = document.createElement("button");
   dice.className = "icon-btn";
-  dice.setAttribute("aria-label", "Інший випадковий запуск");
+  dice.setAttribute("aria-label", "Інший випадковий номер");
   dice.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1"/><circle cx="15.5" cy="15.5" r="1"/><circle cx="15.5" cy="8.5" r="1"/><circle cx="8.5" cy="15.5" r="1"/></svg>';
   dice.onclick = () => change("seed", Math.floor(Math.random() * 10000));
   const seedRow = document.createElement("div");
@@ -176,44 +210,52 @@ function syncControls() {
     else el.value = cfg[key];
   }
   for (const s of SLIDERS) {
-    const out = document.getElementById(`out-${s.key}`);
+    const out = $(`out-${s.key}`);
     if (out) out.textContent = s.fmt(cfg[s.key]);
   }
   inputs.cut.disabled = cfg.compare;
   if (cfg.compare) inputs.cut.checked = true;
-  document.querySelectorAll(".preset").forEach((el, i) => el.setAttribute("aria-pressed", String(i === activePreset)));
 }
 
 function change(key, value) {
   cfg = { ...cfg, [key]: value };
-  activePreset = -1;
   syncControls();
-  schedule();
+}
+
+function syncView() {
+  $("view3d").setAttribute("aria-pressed", String(mode3d));
+  $("view2d").setAttribute("aria-pressed", String(!mode3d));
+}
+$("view3d").onclick = () => {
+  mode3d = true;
+  syncView();
+};
+$("view2d").onclick = () => {
+  mode3d = false;
+  syncView();
+};
+
+function facts(c) {
+  const extra = c.compare ? " · два екрани" : c.cut ? " · з дебанкінгом" : "";
+  return `${GRAPH_NAMES[c.graph]} · ${c.n} людей · ρ = ${num(c.rho, 1)}${extra}`;
 }
 
 function buildPresets() {
-  const host = document.getElementById("presets");
-  PRESETS.forEach((preset, i) => {
+  const host = $("presets");
+  for (const preset of PRESETS) {
     const btn = document.createElement("button");
     btn.className = "preset";
-    btn.innerHTML = `<b>${preset.name}</b><span>${preset.note}</span>`;
+    btn.innerHTML = `<b>${preset.name}</b><span>${preset.note}</span><small>${facts({ ...DEFAULTS, ...preset.cfg })}</small>`;
     btn.onclick = () => {
       cfg = { ...DEFAULTS, ...preset.cfg };
-      activePreset = i;
       syncControls();
-      schedule(0);
+      launch();
     };
     host.append(btn);
-  });
+  }
 }
 
 // ---------- running scenarios ----------
-let timer = null;
-function schedule(delay = 300) {
-  clearTimeout(timer);
-  timer = setTimeout(run, delay);
-}
-
 function jobsFromConfig() {
   const base = {
     model: cfg.model, rho: cfg.rho, delta_ratio: cfg.delta, p: cfg.p, n_people: cfg.n,
@@ -225,8 +267,10 @@ function jobsFromConfig() {
   return { jobs: [base], titles: ["Чутка без втручання"] };
 }
 
-const errorEl = document.getElementById("error");
+const setupError = $("error");
+const runError = $("run-error");
 let stages = [];
+let busy = false;
 
 /** Python's ValueError texts are English; say the common ones in Ukrainian. */
 function explain(message) {
@@ -239,33 +283,64 @@ function explain(message) {
   return `Так не вийде: ${message.replace(/^ValueError: /, "")}`;
 }
 
+function setBusy(on) {
+  busy = on;
+  document.querySelectorAll(".preset, #start, #reroll").forEach((el) => (el.disabled = on));
+  $("start").textContent = on ? "Рахую…" : "Запустити";
+}
+
+/** Compute the run for the current parameters and open the run page. */
+async function launch() {
+  if (busy) return;
+  setBusy(true);
+  setupError.hidden = true;
+  runError.hidden = true;
+  try {
+    await run();
+  } finally {
+    setBusy(false);
+  }
+}
+
 async function run() {
   const { jobs, titles } = jobsFromConfig();
   let payloads;
   try {
     payloads = await requestRuns(jobs);
   } catch (error) {
-    errorEl.textContent = explain(error.message);
-    errorEl.hidden = false;
+    const target = current === "run" ? runError : setupError;
+    target.textContent = explain(error.message);
+    target.hidden = false;
     return;
   }
   if (!payloads) return;
-  errorEl.hidden = true;
   for (const old of stages) old.scene3d?.dispose();
   stages = payloads.map((payload, i) => {
     const model = prepare(payload);
-    if (!selfCheck(model)) errorEl.hidden = false;
+    if (!selfCheck(model)) {
+      runError.textContent = "Розбіжність між Python і сторінкою: перевірте консоль браузера.";
+      runError.hidden = false;
+    }
     return { model, title: titles[i], cutAt: jobs[i].t_c };
   });
   Object.assign(view, { k: 1, x: 0, y: 0 });
+  show("run"); // before building: canvases need a visible, sized page
   buildStages();
   await applyMode();
   renderTheory();
+  renderSummary();
   restart(true);
 }
 
+$("start").onclick = launch;
+$("back").onclick = () => show("setup");
+$("reroll").onclick = () => {
+  change("seed", Math.floor(Math.random() * 10000));
+  launch();
+};
+
 // ---------- stages and drawing ----------
-const stagesEl = document.getElementById("stages");
+const stagesEl = $("stages");
 
 function buildStages() {
   stagesEl.replaceChildren();
@@ -285,19 +360,18 @@ function buildStages() {
 }
 
 // ---------- 2D / 3D ----------
-let mode3d = false;
 let module3d = null;
-const hintEl = document.getElementById("hint");
+const hintEl = $("hint");
 const HINT_2D = "Колесо миші наближає, перетягування рухає камеру, подвійний клік повертає. Кільця розходяться від тих, хто щойно дізнався.";
 const HINT_3D = "Перетягніть, щоб обертати сцену, колесо наближає, права кнопка зсуває. Хто вже розповів, іде гуляти.";
 
-/** Show the canvases of the current mode; the 3D scenes are built on first use. */
+/** Show the canvases of the chosen view; the 3D scenes are built on first use. */
 async function applyMode() {
   if (mode3d && !module3d) {
     try {
       module3d = await import("./render3d.js");
     } catch (error) {
-      return fallbackTo2D(`Не вдалося завантажити 3D (${error.message}). Спробуйте ще раз із інтернетом.`);
+      return fallbackTo2D(`Не вдалося завантажити 3D (${error.message}). Показую 2D.`);
     }
   }
   for (const stage of stages) {
@@ -305,33 +379,22 @@ async function applyMode() {
       try {
         stage.scene3d = new module3d.Scene3D(stage.canvas3d, stage.model, { autoRotate: !reduceMotion });
       } catch (error) {
-        return fallbackTo2D(`Цей браузер не дає запустити 3D (${error.message}).`);
+        return fallbackTo2D(`Цей браузер не дає запустити 3D (${error.message}). Показую 2D.`);
       }
     }
     stage.scene.hidden = mode3d;
     stage.canvas3d.hidden = !mode3d;
   }
-  document.getElementById("view2d").setAttribute("aria-pressed", String(!mode3d));
-  document.getElementById("view3d").setAttribute("aria-pressed", String(mode3d));
   hintEl.textContent = mode3d ? HINT_3D : HINT_2D;
 }
 
 function fallbackTo2D(message) {
   mode3d = false;
-  errorEl.textContent = message;
-  errorEl.hidden = false;
+  syncView();
+  runError.textContent = message;
+  runError.hidden = false;
   return applyMode();
 }
-
-document.getElementById("view2d").onclick = () => {
-  mode3d = false;
-  applyMode();
-};
-document.getElementById("view3d").onclick = () => {
-  mode3d = true;
-  errorEl.hidden = true;
-  applyMode();
-};
 
 function fit(canvas) {
   const dpr = window.devicePixelRatio || 1;
@@ -348,9 +411,9 @@ function fit(canvas) {
 
 // ---------- playback ----------
 const play = { t: 0, playing: false, mul: 1, end: 1 };
-const playBtn = document.getElementById("play");
-const scrub = document.getElementById("scrub");
-const clock = document.getElementById("clock");
+const playBtn = $("play");
+const scrub = $("scrub");
+const clock = $("clock");
 const ICON_PLAY = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>';
 const ICON_PAUSE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><rect x="6" y="4.5" width="4.5" height="15" rx="1"/><rect x="13.5" y="4.5" width="4.5" height="15" rx="1"/></svg>';
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -388,7 +451,7 @@ function draw() {
   }
 }
 
-// ---------- camera: wheel zooms, drag pans, double click resets ----------
+// ---------- camera (2D): wheel zooms, drag pans, double click resets ----------
 const view = { k: 1, x: 0, y: 0 };
 let seconds = 0; // real time for idle sway
 
@@ -431,11 +494,13 @@ function frame(now) {
   const dt = (now - last) / 1000;
   last = now;
   seconds = now / 1000;
-  if (play.playing) {
-    play.t = Math.min(play.end, play.t + dt * unit());
-    if (play.t >= play.end) play.playing = false;
+  if (current === "run" && stages.length) {
+    if (play.playing) {
+      play.t = Math.min(play.end, play.t + dt * unit());
+      if (play.t >= play.end) play.playing = false;
+    }
+    draw(); // every frame: people sway and the camera moves even when paused
   }
-  if (stages.length) draw(); // every frame: people sway and the camera moves even when paused
   requestAnimationFrame(frame);
 }
 
@@ -444,24 +509,41 @@ playBtn.onclick = () => {
   play.playing = !play.playing;
   draw();
 };
-document.getElementById("restart").onclick = () => restart(true);
+$("restart").onclick = () => restart(true);
 scrub.oninput = () => {
   play.playing = false;
   play.t = (Number(scrub.value) / 1000) * play.end;
   draw();
 };
-document.getElementById("speed").onchange = (event) => {
+$("speed").onchange = (event) => {
   play.mul = Number(event.target.value);
 };
-window.addEventListener("resize", () => stages.length && draw());
 window.addEventListener("keydown", (event) => {
-  if (event.code === "Space" && event.target === document.body) {
+  if (event.code === "Space" && event.target === document.body && current === "run") {
     event.preventDefault();
     playBtn.click();
   }
 });
 
-// ---------- theory panel ----------
+// ---------- run page: parameters and theory ----------
+function renderSummary() {
+  const cut = cfg.compare
+    ? `α ×${num(cfg.af, 1)} у t = ${num(cfg.tc, 1)}, поруч без нього`
+    : cfg.cut ? `α ×${num(cfg.af, 1)} у t = ${num(cfg.tc, 1)}` : "немає";
+  const rows = [
+    ["Мережа", GRAPH_NAMES[cfg.graph]],
+    ["Людей", cfg.n],
+    ["Правило", cfg.model === "MT" ? "Макі–Томпсон" : "Дейлі–Кендалл"],
+    ["ρ", num(cfg.rho, 1)],
+    ["δ/α", num(cfg.delta, 2)],
+    ["p", pct(cfg.p)],
+    ["Знає спочатку", cfg.k],
+    ["Втручання", cut],
+    ["Номер запуску", cfg.seed],
+  ];
+  $("summary").innerHTML = rows.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join("");
+}
+
 function renderTheory() {
   const [main, cut] = [stages[0].model, stages[1]?.model];
   const withCut = cfg.compare ? cut : cfg.cut ? main : null;
@@ -479,7 +561,7 @@ function renderTheory() {
   const badge = stopped
     ? '<span class="badge">Чутка не розгориться: p вище порогу</span>'
     : "";
-  document.getElementById("theory-body").innerHTML =
+  $("theory-body").innerHTML =
     rows.map(([a, b]) => `<div class="theory-row"><span>${a}</span><b>${b}</b></div>`).join("") +
     `<div class="theory-row"><span>Поріг prebunking p*</span><b>${pct(main.theory.p_star)}</b></div>${badge}` +
     '<p class="note">Формула вважає, що кожен може зустріти кожного. У мережі знайомств люди зустрічають лише сусідів, тому результат відрізняється.</p>';
@@ -489,5 +571,5 @@ function renderTheory() {
 buildControls();
 buildPresets();
 syncControls();
+syncView();
 requestAnimationFrame(frame);
-run();

@@ -1,12 +1,13 @@
 // Runs our Python package in Pyodide, off the main thread so animations never freeze.
-// Protocol: main -> {id, jobs: [kwargs, ...]}; worker -> {type: "progress", text} |
+// Protocol: main -> {id, jobs: [kwargs, ...]}; worker -> {type: "progress", text, pct, next} |
 // {type: "ready"} | {type: "fatal", error} | {id, ok: true, payloads} | {id, ok: false, error}.
 import { loadPyodide } from "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs";
 
 const INDEX_URL = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
 const HOME = "/home/pyodide";
 
-const progress = (text) => self.postMessage({ type: "progress", text });
+// pct: where the bar stands now; next: where this step ends, so the page can creep toward it
+const progress = (text, pct, next) => self.postMessage({ type: "progress", text, pct, next });
 
 // a proxy or tunnel can answer with an empty or error page: say which file and which status
 async function fetchChecked(path) {
@@ -18,27 +19,31 @@ async function fetchChecked(path) {
 }
 
 async function init() {
-  progress("Запускаю Python у браузері…");
+  progress("Завантажую Python для браузера…", 2, 38);
   const pyodide = await loadPyodide({ indexURL: INDEX_URL });
-  progress("Завантажую numpy, scipy і networkx…");
+  progress("Завантажую numpy, scipy і networkx…", 40, 80);
   // The distribution lists matplotlib (and its image libraries) as networkx dependencies,
   // but we never draw with it. Pyodide is pinned, so editing its package table is safe.
   const table = pyodide._api.lockfile_packages;
   if (table?.networkx) table.networkx.depends = [];
   await pyodide.loadPackage(["numpy", "scipy", "networkx"]);
-  progress("Підключаю наш пакет…");
+  progress("Підключаю нашу модель…", 82, 90);
   const files = JSON.parse(await fetchChecked("py/files.json"));
   const dirs = new Set(files.map((f) => f.slice(0, f.lastIndexOf("/"))));
   for (const dir of [...dirs].sort()) {
     // mkdirTree is idempotent on existing paths
     pyodide.FS.mkdirTree(`${HOME}/${dir}`);
   }
+  let loaded = 0;
   await Promise.all(
     files.map(async (file) => {
       pyodide.FS.writeFile(`${HOME}/${file}`, await fetchChecked(`py/${file}`));
+      loaded += 1;
+      progress("Підключаю нашу модель…", 82 + (8 * loaded) / files.length, 90);
     }),
   );
   pyodide.runPython(`import sys; sys.path.insert(0, "${HOME}")`);
+  progress("Готую обчислення…", 91, 99); // the first import of numpy and scipy is the slow part
   return pyodide.pyimport("rumor_spreading_models.web");
 }
 
