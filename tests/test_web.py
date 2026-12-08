@@ -26,7 +26,7 @@ BASE = {
 
 def test_web_imports_without_heavy_deps() -> None:
     # Pyodide ships only numpy, scipy and networkx among our dependencies
-    blocked = "('pandas', 'matplotlib', 'plotly', 'sympy')"
+    blocked = "('pandas', 'matplotlib')"
     code = (
         f"import sys; [sys.modules.__setitem__(m, None) for m in {blocked}]; "
         "import rumor_spreading_models.web"

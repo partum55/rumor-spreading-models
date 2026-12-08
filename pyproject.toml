@@ -4,7 +4,8 @@ version = "0.1.0"
 description = "Mathematical analysis and simulation of rumor spreading models (Daley–Kendall, Maki–Thompson)"
 readme = "README.md"
 authors = [
-    { name = "Nazar", email = "partumyt@gmail.com" }
+    { name = "Nazar", email = "partumyt@gmail.com" },
+    { name = "Maryna Ohinska" },
 ]
 requires-python = ">=3.14"
 dependencies = [
@@ -12,9 +13,7 @@ dependencies = [
     "networkx>=3.7",
     "numpy>=2.5.5",
     "pandas>=3.1.1",
-    "plotly>=7.2.0",
     "scipy>=1.18.1",
-    "sympy>=1.14.0",
 ]
 
 [project.scripts]
@@ -26,8 +25,6 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "ipykernel>=7.4.0",
-    "jupyterlab>=4.6.6",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
