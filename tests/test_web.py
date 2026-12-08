@@ -2,6 +2,7 @@ import json
 import subprocess
 import sys
 
+import numpy as np
 import pytest
 
 from rumor_spreading_models.analysis.equilibria import final_size
@@ -46,6 +47,16 @@ def test_run_scenario_theory_matches_closed_form() -> None:
     assert payload["theory"]["r_inf"] == pytest.approx(
         final_size(1.0, 0.0, 1 / 200), abs=1e-3
     )
+
+
+@pytest.mark.parametrize("kind", ["ba", "ws", "er", "complete"])
+def test_run_scenario_gives_3d_positions_in_unit_cube(kind: str) -> None:
+    payload = run_scenario(**{**BASE, "graph_kind": kind, "n_people": 60})
+    xyz = np.array(payload["positions3"])
+    assert xyz.shape == (60, 3)
+    assert xyz.min() >= 0
+    assert xyz.max() <= 1
+    assert (xyz.max(axis=0) - xyz.min(axis=0) > 0.5).all()  # uses all three axes
 
 
 def test_run_scenario_same_seed_same_graph() -> None:

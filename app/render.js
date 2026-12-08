@@ -2,20 +2,19 @@
 // Everything is a function of (model, t, clock), so scrubbing and replay need no state.
 
 export const STATE_COLORS = ["#257de0", "#f47230", "#00b894"]; // heard never, tells, knows
-const TELL = 0;
-const SHRUG = 1;
-const BOTH_STOP = 2;
-const APPROACH_S = 0.9; // real seconds a teller walks over before the state changes
-const RETURN_S = 0.45; // real seconds a teller walks back after it
-const RING_S = 1.0; // real seconds the spreading ring lives
-const POP_S = 0.35; // real seconds of the pop after a change
+export const TELL = 0;
+export const BOTH_STOP = 2;
+export const APPROACH_S = 0.9; // real seconds a teller walks over before the state changes
+export const RETURN_S = 0.45; // real seconds a teller walks back after it
+export const RING_S = 1.0; // real seconds the spreading ring lives
+export const POP_S = 0.35; // real seconds of the pop after a change
 const MAX_TALKS = 16; // more at once only makes mush
 const INK = "#2b2620";
-const MUTED = "#7a7266";
-const SKIN = "#ffd9c4";
+export const MUTED = "#7a7266";
+export const SKIN = "#ffd9c4";
 
-const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
-const ease = (x) => {
+export const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+export const ease = (x) => {
   const v = clamp(x, 0, 1);
   return v * v * (3 - 2 * v);
 };
@@ -38,6 +37,7 @@ export function prepare(payload) {
   const model = {
     n,
     pos: payload.positions,
+    pos3: payload.positions3,
     edges: payload.edges,
     initial,
     ev,
@@ -249,8 +249,11 @@ export function drawScene(ctx, w, h, model, t, unit, view, clock) {
   for (const talk of talks) drawWhisper(ctx, talk, xs, ys, r, tilts, clock ?? 0);
 }
 
-/** Talks that are happening now: the teller walks over, whispers, walks back. */
-function activeTalks(model, t, unit, xs, ys, r) {
+/**
+ * Talks that are happening now, with how far each teller has walked over:
+ * f goes 0 -> 1 while approaching and back to 0 while returning.
+ */
+export function talkPhases(model, t, unit) {
   const { ev } = model;
   const before = APPROACH_S * unit;
   const after = RETURN_S * unit;
@@ -263,20 +266,27 @@ function activeTalks(model, t, unit, xs, ys, r) {
     if (ev.kind[k] > BOTH_STOP) continue;
     const phase = (t - (ev.t[k] - before)) / total;
     const f = phase < share ? ease(phase / share) : ease((1 - phase) / (1 - share));
-    const src = ev.src[k];
-    const dst = ev.dst[k];
-    const vx = xs[dst] - xs[src];
-    const vy = ys[dst] - ys[src];
-    const dist = Math.hypot(vx, vy) || 1;
-    const stop = Math.max(0, dist - 2.8 * r);
     found.push({
-      src, dst, f, phase, tell: ev.kind[k] === TELL,
-      ux: vx / dist, uy: vy / dist,
-      dx: (vx / dist) * stop * f, dy: (vy / dist) * stop * f,
+      src: ev.src[k], dst: ev.dst[k], f, phase, tell: ev.kind[k] === TELL,
       gap: Math.abs(ev.t[k] - t),
     });
   }
   return found.sort((a, b) => a.gap - b.gap).slice(0, MAX_TALKS);
+}
+
+/** Talks with screen geometry: unit vector to the listener and the walk offset. */
+function activeTalks(model, t, unit, xs, ys, r) {
+  return talkPhases(model, t, unit).map((talk) => {
+    const vx = xs[talk.dst] - xs[talk.src];
+    const vy = ys[talk.dst] - ys[talk.src];
+    const dist = Math.hypot(vx, vy) || 1;
+    const stop = Math.max(0, dist - 2.8 * r);
+    return {
+      ...talk,
+      ux: vx / dist, uy: vy / dist,
+      dx: (vx / dist) * stop * talk.f, dy: (vy / dist) * stop * talk.f,
+    };
+  });
 }
 
 /** Cupped hand, sound arcs, bubble over the teller, glowing ear on the listener. */

@@ -251,6 +251,7 @@ async function run() {
   }
   if (!payloads) return;
   errorEl.hidden = true;
+  for (const old of stages) old.scene3d?.dispose();
   stages = payloads.map((payload, i) => {
     const model = prepare(payload);
     if (!selfCheck(model)) errorEl.hidden = false;
@@ -258,6 +259,7 @@ async function run() {
   });
   Object.assign(view, { k: 1, x: 0, y: 0 });
   buildStages();
+  await applyMode();
   renderTheory();
   restart(true);
 }
@@ -271,14 +273,65 @@ function buildStages() {
     const section = document.createElement("section");
     section.className = "stage";
     section.innerHTML = `<header><h2>${stage.title}</h2><span class="stat"></span></header>
-      <canvas class="scene"></canvas><canvas class="curves"></canvas>`;
+      <canvas class="scene"></canvas><canvas class="scene3d" hidden></canvas>
+      <canvas class="curves"></canvas>`;
     stage.stat = section.querySelector(".stat");
     stage.scene = section.querySelector(".scene");
+    stage.canvas3d = section.querySelector(".scene3d");
     stage.curves = section.querySelector(".curves");
     attachCamera(stage.scene);
     stagesEl.append(section);
   }
 }
+
+// ---------- 2D / 3D ----------
+let mode3d = false;
+let module3d = null;
+const hintEl = document.getElementById("hint");
+const HINT_2D = "Колесо миші наближає, перетягування рухає камеру, подвійний клік повертає. Кільця розходяться від тих, хто щойно дізнався.";
+const HINT_3D = "Перетягніть, щоб обертати сцену, колесо наближає, права кнопка зсуває. Помаранчеві крапки між людьми це шепіт.";
+
+/** Show the canvases of the current mode; the 3D scenes are built on first use. */
+async function applyMode() {
+  if (mode3d && !module3d) {
+    try {
+      module3d = await import("./render3d.js");
+    } catch (error) {
+      return fallbackTo2D(`Не вдалося завантажити 3D (${error.message}). Спробуйте ще раз із інтернетом.`);
+    }
+  }
+  for (const stage of stages) {
+    if (mode3d && !stage.scene3d) {
+      try {
+        stage.scene3d = new module3d.Scene3D(stage.canvas3d, stage.model, { autoRotate: !reduceMotion });
+      } catch (error) {
+        return fallbackTo2D(`Цей браузер не дає запустити 3D (${error.message}).`);
+      }
+    }
+    stage.scene.hidden = mode3d;
+    stage.canvas3d.hidden = !mode3d;
+  }
+  document.getElementById("view2d").setAttribute("aria-pressed", String(!mode3d));
+  document.getElementById("view3d").setAttribute("aria-pressed", String(mode3d));
+  hintEl.textContent = mode3d ? HINT_3D : HINT_2D;
+}
+
+function fallbackTo2D(message) {
+  mode3d = false;
+  errorEl.textContent = message;
+  errorEl.hidden = false;
+  return applyMode();
+}
+
+document.getElementById("view2d").onclick = () => {
+  mode3d = false;
+  applyMode();
+};
+document.getElementById("view3d").onclick = () => {
+  mode3d = true;
+  errorEl.hidden = true;
+  applyMode();
+};
 
 function fit(canvas) {
   const dpr = window.devicePixelRatio || 1;
@@ -319,8 +372,13 @@ function draw() {
   scrub.value = Math.round((play.t / play.end) * 1000);
   clock.textContent = `t = ${num(play.t, 1)}`;
   for (const stage of stages) {
-    const [sctx, sw, sh] = fit(stage.scene);
-    drawScene(sctx, sw, sh, stage.model, play.t, unit(), view, reduceMotion ? null : seconds);
+    if (mode3d && stage.scene3d) {
+      const c = stage.canvas3d;
+      stage.scene3d.draw(c.clientWidth, c.clientHeight, play.t, unit(), reduceMotion ? null : seconds);
+    } else {
+      const [sctx, sw, sh] = fit(stage.scene);
+      drawScene(sctx, sw, sh, stage.model, play.t, unit(), view, reduceMotion ? null : seconds);
+    }
     const [cctx, cw, ch] = fit(stage.curves);
     drawCurves(cctx, cw, ch, stage.model, play.t, stage.cutAt);
     const heard = heardAt(stage.model, play.t);

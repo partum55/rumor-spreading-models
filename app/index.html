@@ -10,6 +10,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+      }
+    }
+  </script>
 </head>
 <body>
   <header class="top">
@@ -34,6 +42,10 @@
         </button>
         <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Час">
         <span id="clock" class="clock">t = 0.0</span>
+        <div class="seg" role="group" aria-label="Вигляд сцени">
+          <button id="view2d" aria-pressed="true">2D</button>
+          <button id="view3d" aria-pressed="false">3D</button>
+        </div>
         <label class="speed">швидкість
           <select id="speed">
             <option value="0.5">×0,5</option>
@@ -43,7 +55,7 @@
           </select>
         </label>
       </div>
-      <p class="hint">Колесо миші наближає, перетягування рухає камеру, подвійний клік повертає. Кільця розходяться від тих, хто щойно дізнався.</p>
+      <p class="hint" id="hint">Колесо миші наближає, перетягування рухає камеру, подвійний клік повертає. Кільця розходяться від тих, хто щойно дізнався.</p>
       <p id="error" class="error" hidden></p>
     </section>
 
