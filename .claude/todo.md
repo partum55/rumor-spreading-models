@@ -3,8 +3,8 @@
 Стан на 2026-12-08. Готово: `research/mathematical_foundation.md` (модель, виведення рівнянь, збереження суми,
 невід'ємність, перехід до двох змінних, безрозмірна форма), `research/model_specification.md` (після ревю),
 `research/relevance.md`, `research/references.bib` (20 джерел), код: ODE, Gillespie, Монте-Карло,
-симуляція на мережах, sensitivity analysis, 94 тести. Порожні: `analytical_analysis.md`, `computational_experiments.md`, `literature_review.md`,
-`report/main.md`, модулі `visualization/`.
+симуляція на мережах, sensitivity analysis, 8 графіків (`figures/`), 99 тестів. Порожні: `analytical_analysis.md`,
+`computational_experiments.md`, `literature_review.md`, `report/main.md`.
 
 Порядок відповідає вагам у рубриці. Зроблене відмічаємо тут.
 
@@ -50,12 +50,13 @@
 - [x] `analysis/sensitivity.py`: похідні $dR_\infty/d\rho$ (теорема про неявну функцію), $dS_{\max}/d\rho$,
       еластичності, перебір $\rho$, OAT по $\beta$, $\alpha$, $s_0$ через ODE, розкид $R_\infty$ за $N$ (Монте-Карло).
       Sobol не робимо: $R_\infty$ і $S_{\max}$ залежать від $\beta$, $\alpha$ тільки через $\rho$, глобальний аналіз нічого не додасть.
-- [ ] `models/`: `rhs_reduced` (дві змінні, безрозмірна форма) для фазового портрета.
+- [x] Фазовий портрет обійшовся без `rhs_reduced`: траєкторії з `solve_ode` при різних $s_0$ (вони ж лінії рівня $H$).
 - [x] `simulation/network.py`: точна симуляція на рівні людей на будь-якому графі `networkx`, MT і DK.
       Повний граф збігається з mean-field; на розріджених графах чутку дізнається менше людей.
 - [ ] Експерименти на мережах: Erdős–Rényi, Barabási–Albert, малий світ проти mean-field при різних $\rho$.
 - [x] `tests/`: перевірки з розділу 8 специфікації і з `.claude/rules/python.md` для ODE, Gillespie і Монте-Карло.
-- [ ] `visualization/`: усі модулі порожні, див. розділ 4.
+- [x] `visualization/` (тільки малює) і `experiments/make_figures.py` (рахує, пише `results/*.npz` з параметрами і seed,
+      малює `figures/*.png`). Перегенерувати: `uv run python experiments/make_figures.py`, ~11 с.
 - [x] Прибрати порожні `__init__.py` (підпакети працюють як namespace packages).
 - [ ] Прибрати зайве: заглушку `main()` і `[project.scripts]`, `pandas`; вирішити щодо `sympy`, `plotly`, Jupyter.
 
@@ -64,8 +65,8 @@
 | Ключове слово | Стан |
 |---|---|
 | rumor spreading, compartmental models, Daley–Kendall, Maki–Thompson, ISS | покриті в `mathematical_foundation.md` |
-| mean-field approximation | слово є, аналізу немає (розділ 1) |
-| social network diffusion | немає: потрібні симуляції на графах і теорія (Moreno, Nekovee) |
+| mean-field approximation | є графіки `05_mc_vs_ode`, `07_spread_by_n`, `08`; бракує тексту про наближення (розділ 1) |
+| social network diffusion | є код і `08_network_final_sizes`; бракує тексту і теорії (Moreno, Nekovee) |
 | sensitivity analysis | код і числа є (`analysis/sensitivity.py`), треба виведення в `analytical_analysis.md` і графік |
 
 - [ ] `research/literature_review.md`: класичні моделі, мережеві моделі (Zanette, Moreno, Nekovee),
@@ -73,15 +74,20 @@
 
 ## 4. Презентація (0.2): графіки
 
-Усі графіки генерує код:
+Усі графіки генерує `experiments/make_figures.py`, дані до кожного лежать у `results/` з тією самою назвою.
+Кольори $I$, $S$, $R$ однакові скрізь (`visualization/style.py`).
 
-- [ ] Часові ряди $I, S, R$ для кількох $\rho$.
-- [ ] Фазовий портрет з лініями рівня $H$.
-- [ ] $R_\infty(\rho)$ і $S_{\max}(\rho)$: формула і точки Монте-Карло.
-- [ ] Траєкторії Монте-Карло поверх розв'язку рівнянь, гістограма фінального розміру.
-- [ ] Збіжність до рівнянь при зростанні $N$ (Kurtz).
-- [ ] Мережі порівняно з mean-field.
-- [ ] Карта чутливості (heatmap або tornado).
+- [x] `01_ode_time_series`: $I, S, R$ при $\rho$ = 0.5, 1, 3.
+- [x] `02_phase_portrait`: траєкторії при $\rho = 1$, стійкі і нестійкі рівноваги, лінія піку $I = 1/(1+\rho)$.
+- [x] `03_rho_sweep`: $R_\infty(\rho)$ з точками Gillespie і $S_{\max}(\rho)$.
+- [x] `05_mc_vs_ode` (50 запусків поверх ODE) і `06_final_size_hist` (300 запусків, одна мода біля 0.797).
+- [x] `07_spread_by_n`: розкид $R_\infty$ спадає як $1/\sqrt{N}$.
+- [x] `08_network_final_sizes`: без мережі, ER, малий світ, BA; видно раннє згасання на графах.
+      Середнє $R_\infty$ ($\rho = 1$, $N = 1000$, 60 запусків): 0.801, 0.671, 0.567, 0.491;
+      запусків з раннім згасанням ($R_\infty < 0.05$): 0, 2, 7, 2 з 60.
+- [x] `04_elasticity`: еластичність $R_\infty$ і $S_{\max}$ по $\rho$ замість heatmap (параметр фактично один).
+- [ ] Підписи до графіків (що на них видно) у звіті та на слайдах; правило з `rules/docs.md`.
+- [ ] Порівняння DK з MT на одному графіку, якщо знадобиться для слайда 4.
 - [ ] Демо проєкту: GIF з поширенням чутки на графі, вставлена прямо в слайд. Окремого застосунку
       і живого демо не робимо: GIF не зламається під час доповіді.
   - вузли фарбуються кольорами $I$, $S$, $R$ (ті самі, що на всіх графіках), кадри з `simulate_network`;
