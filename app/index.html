@@ -47,33 +47,144 @@
 
   <!-- 2. choose a built-in run or set your own parameters -->
   <main id="view-setup" class="setup" hidden>
-    <section class="step" style="--i:0">
-      <h2>Готові сценарії</h2>
-      <p class="sub">Один клік, і чутка пішла.</p>
-      <div id="presets" class="preset-grid"></div>
-    </section>
+   <div id="home" class="home">
+    <section class="gate" aria-label="Що хочете зробити">
+      <button id="open-playground" class="gate-card" style="--i:0; --soft:#fff0e6; --tone:#f47230">
+        <span class="gate-art">
+          <svg viewBox="0 0 220 160" aria-hidden="true">
+            <ellipse cx="110" cy="116" rx="98" ry="36" fill="#efe7d3"/>
+            <ellipse cx="110" cy="116" rx="98" ry="36" fill="none" stroke="#e0d6bd" stroke-width="1.5" stroke-dasharray="3 6"/>
+            <g class="links" stroke="#f47230" stroke-width="1.8" stroke-dasharray="4 4" fill="none">
+              <line class="l1" x1="110" y1="96" x2="66" y2="106"/>
+              <line class="l2" x1="110" y1="96" x2="158" y2="102"/>
+              <line class="l3" x1="110" y1="96" x2="136" y2="126"/>
+            </g>
+            <circle class="pulse" cx="110" cy="118" r="13" fill="none" stroke="#f47230" stroke-width="2.5"/>
+            <g transform="translate(66 110)"><g class="who w1"><ellipse cy="12" rx="9" ry="3" fill="#2b2620" opacity=".14"/><rect x="-8" y="-14" width="16" height="26" rx="8" fill="#257de0"/><circle cy="-21" r="7.5" fill="#257de0"/></g></g>
+            <g transform="translate(158 106)"><g class="who w2"><ellipse cy="12" rx="9" ry="3" fill="#2b2620" opacity=".14"/><rect x="-8" y="-14" width="16" height="26" rx="8" fill="#257de0"/><circle cy="-21" r="7.5" fill="#257de0"/></g></g>
+            <g transform="translate(136 130)"><g class="who w3"><ellipse cy="12" rx="9" ry="3" fill="#2b2620" opacity=".14"/><rect x="-8" y="-14" width="16" height="26" rx="8" fill="#257de0"/><circle cy="-21" r="7.5" fill="#257de0"/></g></g>
+            <g transform="translate(40 128)"><g class="who w2"><ellipse cy="12" rx="9" ry="3" fill="#2b2620" opacity=".14"/><rect x="-8" y="-14" width="16" height="26" rx="8" fill="#00b894"/><circle cy="-21" r="7.5" fill="#00b894"/></g></g>
+            <g transform="translate(184 128)"><g class="who w1"><ellipse cy="12" rx="9" ry="3" fill="#2b2620" opacity=".14"/><rect x="-8" y="-14" width="16" height="26" rx="8" fill="#00b894"/><circle cy="-21" r="7.5" fill="#00b894"/></g></g>
+            <g transform="translate(96 132)"><g class="who w3"><ellipse cy="12" rx="9" ry="3" fill="#2b2620" opacity=".14"/><rect x="-8" y="-14" width="16" height="26" rx="8" fill="#257de0"/><circle cy="-21" r="7.5" fill="#257de0"/></g></g>
+            <g transform="translate(110 108)"><g class="who hot"><ellipse cy="12" rx="10" ry="3.4" fill="#2b2620" opacity=".16"/><rect x="-9" y="-16" width="18" height="29" rx="9" fill="#f47230"/><circle cy="-24" r="8.5" fill="#f47230"/></g></g>
+          </svg>
+        </span>
+        <span class="gate-body">
+          <b>Пісочниця</b>
+          <span>Вільний світ: люди ходять, знайомляться й розходяться. Чутку пускаєш сам, кому захочеш.</span>
+          <i class="gate-go">Увійти <em>→</em></i>
+        </span>
+      </button>
 
-    <section class="step builder" style="--i:1">
-      <h2>Або зберіть свою чутку</h2>
-      <p class="sub">Відповідайте на запитання, а решту ми порахуємо.</p>
-      <div id="builder" class="builder-body"></div>
-      <details class="adv">
-        <summary>Точні налаштування</summary>
-        <div id="controls" class="controls"></div>
-      </details>
-      <div class="setup-bar">
-        <div class="view-field">
-          <span class="q-label">Вигляд</span>
-          <div class="seg" role="group" aria-label="Вигляд сцени">
-            <button id="view3d" aria-pressed="true">3D</button>
-            <button id="view2d" aria-pressed="false">2D</button>
+      <button id="open-library" class="gate-card" style="--i:1; --soft:#e6f0fd; --tone:#257de0">
+        <span class="gate-art">
+          <svg viewBox="0 0 220 160" aria-hidden="true">
+            <rect x="18" y="20" width="184" height="112" rx="16" fill="#fff" stroke="#d3dcec" stroke-width="2"/>
+            <g stroke="#e6ebf5" stroke-width="1.5"><line x1="34" y1="56" x2="186" y2="56"/><line x1="34" y1="84" x2="186" y2="84"/><line x1="34" y1="112" x2="186" y2="112"/></g>
+            <g fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+              <path class="curve c1" pathLength="1" d="M36 44 C 84 46, 118 70, 186 108" stroke="#257de0"/>
+              <path class="curve c2" pathLength="1" d="M36 110 C 72 110, 84 46, 112 46 S 152 108, 186 110" stroke="#f47230"/>
+              <path class="curve c3" pathLength="1" d="M36 112 C 84 110, 116 90, 186 50" stroke="#00b894"/>
+            </g>
+            <g class="playbtn"><circle cx="172" cy="130" r="23" fill="#2b2620"/><path d="M165 118 v24 l21 -12z" fill="#fff"/></g>
+          </svg>
+        </span>
+        <span class="gate-body">
+          <b>Готові сценарії</b>
+          <span>Банківська паніка, фейк у соцмережі, плітка в групі. Один клік, і чутка пішла.</span>
+          <i class="gate-go">Обрати <em>→</em></i>
+        </span>
+      </button>
+
+      <button id="open-wizard" class="gate-card" style="--i:2; --soft:#e2f6f0; --tone:#00b894">
+        <span class="gate-art">
+          <svg viewBox="0 0 220 160" aria-hidden="true">
+            <g class="steps" fill="#d9d2c0"><circle cx="76" cy="26" r="5"/><circle cx="100" cy="26" r="5"/><circle cx="124" cy="26" r="5"/><circle cx="148" cy="26" r="5"/></g>
+            <g class="steps lit" fill="#00b894"><circle class="s1" cx="76" cy="26" r="5"/><circle class="s2" cx="100" cy="26" r="5"/><circle class="s3" cx="124" cy="26" r="5"/><circle class="s4" cx="148" cy="26" r="5"/></g>
+            <g stroke-linecap="round" fill="none">
+              <line x1="40" y1="64" x2="180" y2="64" stroke="#d9d2c0" stroke-width="7"/>
+              <line class="fill fa" pathLength="1" x1="40" y1="64" x2="180" y2="64" stroke="#00b894" stroke-width="7"/>
+              <circle class="knob ka" cx="40" cy="64" r="12" fill="#fff" stroke="#2b2620" stroke-width="3"/>
+              <line x1="40" y1="96" x2="180" y2="96" stroke="#d9d2c0" stroke-width="7"/>
+              <line class="fill fb" pathLength="1" x1="40" y1="96" x2="180" y2="96" stroke="#f47230" stroke-width="7"/>
+              <circle class="knob kb" cx="40" cy="96" r="12" fill="#fff" stroke="#2b2620" stroke-width="3"/>
+              <line x1="40" y1="128" x2="180" y2="128" stroke="#d9d2c0" stroke-width="7"/>
+              <line class="fill fc" pathLength="1" x1="40" y1="128" x2="180" y2="128" stroke="#257de0" stroke-width="7"/>
+              <circle class="knob kc" cx="40" cy="128" r="12" fill="#fff" stroke="#2b2620" stroke-width="3"/>
+            </g>
+          </svg>
+        </span>
+        <span class="gate-body">
+          <b>Зібрати свою чутку</b>
+          <span>Чотири короткі кроки: люди, чутка, віра і спростування, запуск.</span>
+          <i class="gate-go">Почати <em>→</em></i>
+        </span>
+      </button>
+    </section>
+   </div>
+
+   <!-- ready scenarios on their own page -->
+   <div id="library" class="library" hidden>
+    <div class="page-head"><button id="lib-home" class="icon-btn home" aria-label="На головну" title="На головну"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h4.5v-5.5h4v5.5h4.5V10"/></svg></button><div>
+    <h2>Готові сценарії</h2>
+    <p class="sub">Один клік, і чутка пішла.</p></div></div>
+    <div id="presets" class="gate presets"></div>
+   </div>
+
+   <!-- own rumor: a few short steps with a progress bar -->
+   <div id="wizard" class="wizard" hidden>
+    <header class="wiz-head">
+      <button id="wiz-home" class="icon-btn home" aria-label="На головну" title="На головну"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h4.5v-5.5h4v5.5h4.5V10"/></svg></button>
+      <div class="wiz-progress" role="progressbar" aria-label="Кроки форми" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1">
+        <div class="wiz-meta"><b id="wiz-title">Люди</b><span id="wiz-count">Крок 1 з 4</span></div>
+        <div class="wiz-track"><i id="wiz-fill"></i></div>
+        <ol id="wiz-dots" class="wiz-dots"></ol>
+      </div>
+    </header>
+
+    <div class="wiz-pages">
+      <section class="wiz-page" id="wp-0" hidden>
+        <div class="builder-body"></div>
+      </section>
+      <section class="wiz-page" id="wp-1" hidden>
+        <div class="builder-body"></div>
+      </section>
+      <section class="wiz-page" id="wp-2" hidden>
+        <div class="builder-body"></div>
+      </section>
+      <section class="wiz-page" id="wp-3" hidden>
+        <div class="two">
+          <div class="group">
+            <h3>Усе готово</h3>
+            <p class="why">Перевірте вибір і запускайте.</p>
+            <dl id="wiz-summary" class="plan"></dl>
+          </div>
+          <div class="builder-body">
+            <div class="group">
+              <h3>Вигляд</h3>
+              <p class="why">3D виглядає як відео, 2D легше для слабких комп'ютерів.</p>
+              <div id="view-choice"></div>
+            </div>
+            <div class="tools-row">
+              <button id="dice" class="ghost iconic" aria-label="Інший випадковий склад людей"><span id="dice-icon"></span>Інший склад людей</button>
+              <details class="adv">
+                <summary>Точні налаштування</summary>
+                <div id="controls" class="controls"></div>
+              </details>
+            </div>
           </div>
         </div>
-        <button id="dice" class="ghost" aria-label="Інший випадковий склад людей">Інший випадок</button>
-        <button id="start" class="primary">Запустити</button>
-      </div>
-      <p id="error" class="error" hidden></p>
-    </section>
+      </section>
+    </div>
+
+    <footer class="wiz-nav">
+      <button id="wiz-back" class="ghost">Назад</button>
+      <button id="wiz-next" class="primary">Далі</button>
+      <button id="start" class="primary" hidden>Запустити</button>
+    </footer>
+   </div>
+
+   <p id="error" class="error" hidden></p>
   </main>
 
   <!-- 3. the run -->
@@ -133,7 +244,67 @@
       </div></div>
     </section>
 
+    <ul class="legend legend-pill" aria-label="Стани людей">
+      <li><span class="dot" style="background:#257de0"></span>ще не чув</li>
+      <li><span class="dot" style="background:#f47230"></span>розповідає</li>
+      <li><span class="dot" style="background:#00b894"></span>знає і мовчить</li>
+    </ul>
     <p id="run-error" class="error toast" hidden></p>
+  </main>
+
+  <!-- playground: a living world and a rumor you start by hand -->
+  <main id="view-play" class="run play" hidden>
+    <canvas id="pg-canvas" class="scene3d"></canvas>
+
+    <nav class="dock" aria-label="Вікна пісочниці">
+      <button class="dock-btn" data-pwin="tools" aria-pressed="true">Чутка</button>
+      <button class="dock-btn" data-pwin="world" aria-pressed="true">Світ</button>
+      <button class="dock-btn" data-pwin="stats" aria-pressed="true">Статистика</button>
+      <button id="pg-dock-all" class="dock-btn dock-all">Сховати все</button>
+    </nav>
+
+    <section class="win pg-tools" id="pg-tools" aria-label="Чутка">
+      <header class="win-head"><h2>Пісочниця</h2><button class="win-fold" aria-label="Згорнути" aria-expanded="true"></button></header>
+      <div class="win-body"><div>
+        <div class="side-actions"><button id="pg-back" class="ghost">← До вибору</button></div>
+        <p class="q-label">Що робить клік</p>
+        <div id="pg-tool"></div>
+        <div class="side-actions pg-actions">
+          <button id="pg-random" class="ghost">Випадковій людині</button>
+          <button id="pg-reset" class="ghost">Нова чутка</button>
+        </div>
+        <p class="note">«Нова чутка» стирає пам'ять: усі знову нічого не знають.</p>
+      </div></div>
+    </section>
+
+    <section class="win pg-world" id="pg-world" aria-label="Світ">
+      <header class="win-head"><h2>Світ</h2><button class="win-fold" aria-label="Згорнути" aria-expanded="true"></button></header>
+      <div class="win-body"><div>
+        <p class="q-label">Наскільки охоче розповідають</p>
+        <div id="pg-rho"></div>
+        <p class="q-label">Чи забувають самі</p>
+        <div id="pg-delta"></div>
+        <p class="q-label">Що відбувається у світі</p>
+        <div id="pg-life" class="switches"></div>
+        <p class="q-label">Швидкість</p>
+        <div class="speed-row"><div id="pg-speed"></div><button id="pg-pause" class="ghost">Пауза</button></div>
+      </div></div>
+    </section>
+
+    <section class="win pg-stats" id="pg-stats" aria-label="Статистика">
+      <header class="win-head"><h2>Що зараз</h2><button class="win-fold" aria-label="Згорнути" aria-expanded="true"></button></header>
+      <div class="win-body"><div>
+        <div id="pg-stats-text" class="summary"></div>
+        <canvas id="pg-chart" class="curves" aria-label="Частки тих, хто не чув, розповідає і мовчить, за останні хвилини"></canvas>
+      </div></div>
+    </section>
+
+    <ul class="legend legend-pill" aria-label="Стани людей">
+      <li><span class="dot" style="background:#257de0"></span>ще не чув</li>
+      <li><span class="dot" style="background:#f47230"></span>розповідає</li>
+      <li><span class="dot" style="background:#00b894"></span>знає і мовчить</li>
+    </ul>
+    <p id="pg-hint" class="hint-pill"></p>
   </main>
 
   <noscript><p class="error">Для цієї сторінки потрібен JavaScript.</p></noscript>

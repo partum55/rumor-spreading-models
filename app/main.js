@@ -1,14 +1,18 @@
-import { drawCurves, drawScene, heardAt, prepare, selfCheck } from "./render.js";
+import { clamp, drawCurves, drawScene, heardAt, prepare, selfCheck } from "./render.js";
+import { belief, crowd, dice, dimension, forget, presetArt, refute, voice } from "./art.js";
+import { radioGroup, switchRow } from "./ui.js";
 
 const PLAY_SECONDS = 18; // a whole run lasts this long at speed x1
 const $ = (id) => document.getElementById(id);
 
 // ---------- three pages: loading -> choose -> run ----------
-const views = { loading: $("view-loading"), setup: $("view-setup"), run: $("view-run") };
+const views = { loading: $("view-loading"), setup: $("view-setup"), run: $("view-run"), play: $("view-play") };
 let current = "loading";
+let playground = null; // playground.js, loaded on first visit
 
 function show(name) {
   if (current === "run" && name !== "run") play.playing = false;
+  if (current === "play" && name !== "play") playground?.close();
   current = name;
   document.body.dataset.view = name;
   for (const [key, el] of Object.entries(views)) {
@@ -219,97 +223,184 @@ const QUESTIONS = [
     title: "Скільки людей?",
     why: "Більше людей, довше розходиться.",
     answers: [
-      { label: "100", set: { n: 100 } },
-      { label: "200", set: { n: 200 } },
-      { label: "300", set: { n: 300 } },
+      { label: "100 людей", hint: "невелика компанія", art: crowd(100), set: { n: 100 } },
+      { label: "200 людей", hint: "звичайна мережа", art: crowd(200), set: { n: 200 } },
+      { label: "300 людей", hint: "велика, розходиться довше", art: crowd(300), set: { n: 300 } },
     ],
   },
   {
     title: "Наскільки охоче розповідають?",
     why: "Чим охочіше, тим більше людей дізнається.",
     answers: [
-      { label: "Неохоче", set: { rho: 1 } },
-      { label: "Звичайно", set: { rho: 2 } },
-      { label: "Охоче", set: { rho: 3 } },
-      { label: "Дуже охоче", set: { rho: 5 } },
+      { label: "Неохоче", hint: "ледве згадують", art: voice(1), set: { rho: 1 } },
+      { label: "Звичайно", hint: "розкажуть, якщо зайшла мова", art: voice(2), set: { rho: 2 } },
+      { label: "Охоче", hint: "переказують усім підряд", art: voice(3), set: { rho: 3 } },
+      { label: "Дуже охоче", hint: "не можуть змовчати", art: voice(4), set: { rho: 5 } },
     ],
   },
   {
     title: "Чи забувають чутку самі?",
     why: "Люди можуть втратити інтерес, навіть нікого не зустрівши.",
     answers: [
-      { label: "Ні", set: { delta: 0 } },
-      { label: "Іноді", set: { delta: 0.2 } },
-      { label: "Часто", set: { delta: 0.5 } },
+      { label: "Ні", hint: "самі інтерес не втрачають", art: forget(0), set: { delta: 0 } },
+      { label: "Іноді", hint: "інколи втрачають інтерес", art: forget(1), set: { delta: 0.2 } },
+      { label: "Часто", hint: "інтерес швидко згасає", art: forget(2), set: { delta: 0.5 } },
     ],
   },
   {
     title: "Чи всі вірять?",
     why: "Хто вже знає, що це неправда, чутку не поширить.",
     answers: [
-      { label: "Усі вірять", set: { p: 0 } },
-      { label: "Кожен п'ятий не вірить", set: { p: 0.2 } },
-      { label: "Половина не вірить", set: { p: 0.5 } },
+      { label: "Усі вірять", hint: "чутка йде без перешкод", art: belief(0), set: { p: 0 } },
+      { label: "Кожен п'ятий не вірить", hint: "частина людей мовчить", art: belief(2), set: { p: 0.2 } },
+      { label: "Половина не вірить", hint: "чутка гасне швидше", art: belief(5), set: { p: 0.5 } },
     ],
   },
   {
     title: "Чи втручаємось?",
     why: "Спростування змушує людей швидше втрачати інтерес.",
     answers: [
-      { label: "Ні", set: { cut: false, compare: false } },
-      { label: "Спростуємо вчасно", set: { cut: true, tc: 1.5, af: 4 } },
-      { label: "Спростуємо запізно", set: { cut: true, tc: 4, af: 4 } },
+      { label: "Ні", hint: "ніхто не спростовує", art: refute("none"), set: { cut: false, compare: false } },
+      { label: "Спростуємо вчасно", hint: "до піку чутки", art: refute("early"), set: { cut: true, tc: 1.5, af: 4 } },
+      { label: "Спростуємо запізно", hint: "коли її вже знають", art: refute("late"), set: { cut: true, tc: 4, af: 4 } },
     ],
   },
 ];
 
 const matches = (set) => Object.entries(set).every(([key, value]) => cfg[key] === value);
-const chipButtons = []; // {el, set} for the highlight
-const cardButtons = [];
+const syncers = []; // repaint every form control after cfg changed
+
+function group(title, why) {
+  const el = document.createElement("div");
+  el.className = "group";
+  el.innerHTML = `<h3>${title}</h3><p class="why">${why}</p>`;
+  return el;
+}
+
+/** The guided form: which question goes on which step page. */
+const STEPS = [
+  { title: "Люди", questions: [0] },
+  { title: "Чутка", questions: [1, 2] },
+  { title: "Віра і спростування", questions: [3, 4] },
+  { title: "Запуск", questions: [] },
+];
+
+// each question has its own tint, the same ones as the doors on the home page
+const BLUE_TONE = { tone: "#257de0", soft: "#e6f0fd" };
+const ORANGE_TONE = { tone: "#f47230", soft: "#fff0e6" };
+const GREEN_TONE = { tone: "#00b894", soft: "#e2f6f0" };
+const TONES = {
+  network: GREEN_TONE, view: { tone: "#2b2620", soft: "#f1ece0" },
+  0: BLUE_TONE, 1: ORANGE_TONE, 2: ORANGE_TONE, 3: GREEN_TONE, 4: BLUE_TONE,
+};
 
 function buildBuilder() {
-  const host = $("builder");
-  const nets = document.createElement("div");
-  nets.className = "group";
-  nets.innerHTML = '<h3>Хто навколо?</h3><p class="why">Від мережі знайомств залежить, як швидко чутка дійде до всіх.</p>';
-  const cards = document.createElement("div");
-  cards.className = "net-cards";
-  for (const net of NETWORKS) {
-    const btn = document.createElement("button");
-    btn.className = "net-card";
-    btn.innerHTML = `${miniNet(net.key)}<b>${net.name}</b><span>${net.sub}</span>`;
-    btn.onclick = () => change("graph", net.key);
-    cardButtons.push({ el: btn, key: net.key });
-    cards.append(btn);
-  }
-  nets.append(cards);
-  host.append(nets);
+  const hosts = STEPS.map((_, i) => document.querySelector(`#wp-${i} .builder-body`));
 
-  for (const question of QUESTIONS) {
-    const group = document.createElement("div");
-    group.className = "group";
-    group.innerHTML = `<h3>${question.title}</h3><p class="why">${question.why}</p>`;
-    const row = document.createElement("div");
-    row.className = "chips";
-    for (const answer of question.answers) {
-      const chip = document.createElement("button");
-      chip.className = "chip";
-      chip.textContent = answer.label;
-      chip.onclick = () => patch(answer.set);
-      chipButtons.push({ el: chip, set: answer.set });
-      row.append(chip);
+  const nets = group("Як вони знайомі?", "Тут видно, як влаштовані знайомства: кому хто розповідає.");
+  const tiles = document.createElement("div");
+  nets.append(tiles);
+  syncers.push(radioGroup(tiles, NETWORKS.map((net) => ({
+    label: net.name, hint: net.sub, art: miniNet(net.key), ...TONES.network, value: net.key,
+  })), { variant: "art", label: "Мережа знайомств", isOn: (key) => cfg.graph === key, onPick: (key) => change("graph", key) }).sync);
+  hosts[0].append(nets);
+
+  STEPS.forEach((step, stepIndex) => {
+    for (const q of step.questions) {
+      const question = QUESTIONS[q];
+      const box = group(question.title, question.why);
+      const row = document.createElement("div");
+      box.append(row);
+      syncers.push(radioGroup(row, question.answers.map((a) => ({ label: a.label, hint: a.hint, art: a.art, ...TONES[q], value: a })), {
+        variant: "art", label: question.title, isOn: (a) => matches(a.set), onPick: (a) => patch(a.set),
+      }).sync);
+      if (question === QUESTIONS[4]) {
+        const compare = document.createElement("div");
+        compare.className = "switches";
+        box.append(compare);
+        syncers.push(switchRow(compare, {
+          label: "Показати поруч без втручання", hint: "два екрани: з дебанкінгом і без нього",
+          get: () => cfg.compare, set: (on) => change("compare", on), disabled: () => !cfg.cut && !cfg.compare,
+        }).sync);
+      }
+      hosts[stepIndex].append(box);
     }
-    if (question.title === "Чи втручаємось?") {
-      const compare = document.createElement("button");
-      compare.className = "chip";
-      compare.textContent = "Показати поруч без втручання";
-      compare.onclick = () => change("compare", !cfg.compare);
-      compare.dataset.role = "compare";
-      row.append(compare);
-    }
-    group.append(row);
-    host.append(group);
-  }
+  });
+
+  const view = document.createElement("div");
+  $("view-choice").replaceWith(view);
+  syncers.push(radioGroup(view, [
+    { label: "3D", hint: "люди ходять по землі", art: dimension(true), ...TONES.view, value: true },
+    { label: "2D", hint: "плоска схема", art: dimension(false), ...TONES.view, value: false },
+  ], { variant: "art", label: "Вигляд сцени", isOn: (v) => v === mode3d, onPick: (v) => { mode3d = v; } }).sync);
+  $("dice-icon").innerHTML = dice();
+}
+
+// ---------- the guided form: a few short steps with a progress bar ----------
+const pages = STEPS.map((_, i) => $(`wp-${i}`));
+let step = 0;
+
+function showStep(i) {
+  step = clamp(i, 0, STEPS.length - 1);
+  const last = step === STEPS.length - 1;
+  pages.forEach((page, k) => {
+    page.hidden = k !== step;
+    page.classList.remove("enter");
+  });
+  void pages[step].offsetWidth;
+  pages[step].classList.add("enter");
+  $("wiz-title").textContent = STEPS[step].title;
+  $("wiz-count").textContent = `Крок ${step + 1} з ${STEPS.length}`;
+  $("wiz-fill").style.width = `${((step + 1) / STEPS.length) * 100}%`;
+  document.querySelector(".wiz-progress").setAttribute("aria-valuenow", String(step + 1));
+  [...$("wiz-dots").children].forEach((li, k) => {
+    li.dataset.state = k < step ? "done" : k === step ? "now" : "next";
+  });
+  $("wiz-back").hidden = step === 0;
+  $("wiz-next").hidden = last;
+  $("start").hidden = !last;
+  if (last) renderPlan();
+  window.scrollTo(0, 0);
+}
+
+function buildSteps() {
+  STEPS.forEach((s, i) => {
+    const li = document.createElement("li");
+    const btn = document.createElement("button");
+    btn.textContent = s.title;
+    btn.onclick = () => showStep(i);
+    li.append(btn);
+    $("wiz-dots").append(li);
+  });
+  $("wiz-next").onclick = () => showStep(step + 1);
+  $("wiz-back").onclick = () => showStep(step - 1);
+  $("open-wizard").onclick = () => {
+    setupPage("wizard");
+    showStep(0);
+  };
+  $("open-library").onclick = () => setupPage("library");
+  $("lib-home").onclick = () => setupPage("home");
+  $("wiz-home").onclick = () => setupPage("home");
+}
+
+/** The setup view has three pages: the home with three big doors, the ready scenarios, the guided form. */
+function setupPage(name) {
+  for (const id of ["home", "library", "wizard"]) $(id).hidden = id !== name;
+  window.scrollTo(0, 0);
+}
+
+/** The last page repeats the choices in words. */
+function renderPlan() {
+  const intervention = cfg.compare ? "два екрани: з дебанкінгом і без" : cfg.cut ? `дебанкінг у t = ${num(cfg.tc, 1)}` : "без втручання";
+  const rows = [
+    ["Мережа", GRAPH_NAMES[cfg.graph]],
+    ["Людей", String(cfg.n)],
+    ["Охота розповідати", `ρ = ${num(cfg.rho, 1)}`],
+    ["Забувають самі", cfg.delta === 0 ? "ні" : `δ/α = ${num(cfg.delta, 2)}`],
+    ["Не вірять із самого початку", pct(cfg.p)],
+    ["Втручання", intervention],
+  ];
+  $("wiz-summary").innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
 }
 
 function patch(set) {
@@ -348,12 +439,7 @@ function syncControls() {
   }
   inputs.cut.disabled = cfg.compare;
   if (cfg.compare) inputs.cut.checked = true;
-  for (const { el, set } of chipButtons) el.setAttribute("aria-pressed", String(matches(set)));
-  for (const { el, key } of cardButtons) el.setAttribute("aria-pressed", String(cfg.graph === key));
-  // "no intervention" is the answer when neither a cut nor a comparison is on
-  const compareChip = document.querySelector('[data-role="compare"]');
-  compareChip.setAttribute("aria-pressed", String(cfg.compare));
-  compareChip.disabled = !cfg.cut && !cfg.compare;
+  for (const sync of syncers) sync();
 }
 
 function change(key, value) {
@@ -361,31 +447,32 @@ function change(key, value) {
   syncControls();
 }
 
-function syncView() {
-  $("view3d").setAttribute("aria-pressed", String(mode3d));
-  $("view2d").setAttribute("aria-pressed", String(!mode3d));
-}
-$("view3d").onclick = () => {
-  mode3d = true;
-  syncView();
-};
-$("view2d").onclick = () => {
-  mode3d = false;
-  syncView();
-};
+const syncView = syncControls; // the 3D/2D choice is one of the form controls
 
-function facts(c) {
-  const extra = c.compare ? " · два екрани" : c.cut ? " · з дебанкінгом" : "";
-  return `${GRAPH_NAMES[c.graph]} · ${c.n} людей · ρ = ${num(c.rho, 1)}${extra}`;
+/** Small tags with the main parameters of a scenario. */
+function pills(c) {
+  const extra = c.compare ? ["два екрани"] : c.cut ? ["з дебанкінгом"] : [];
+  return [GRAPH_NAMES[c.graph], `${c.n} людей`, `ρ = ${num(c.rho, 1)}`, ...extra].map((t) => `<i>${t}</i>`).join("");
 }
+
+// picture and tint of each scenario, in the order of PRESETS
+const PRESET_LOOKS = [
+  { art: "bank", tone: "#f47230", soft: "#fff0e6" },
+  { art: "fake", tone: "#257de0", soft: "#e6f0fd" },
+  { art: "gossip", tone: "#00b894", soft: "#e2f6f0" },
+  { art: "late", tone: "#2b2620", soft: "#f1ece0" },
+];
 
 function buildPresets() {
   const host = $("presets");
   PRESETS.forEach((preset, index) => {
+    const look = PRESET_LOOKS[index];
     const btn = document.createElement("button");
-    btn.className = "preset";
-    btn.style.setProperty("--i", index);
-    btn.innerHTML = `<b>${preset.name}</b><span>${preset.note}</span><small>${facts({ ...DEFAULTS, ...preset.cfg })}</small>`;
+    btn.className = "preset gate-card";
+    btn.style.cssText = `--i:${index}; --soft:${look.soft}; --tone:${look.tone}`;
+    btn.innerHTML = `<span class="gate-art">${presetArt(look.art)}</span>
+      <span class="gate-body"><b>${preset.name}</b><span>${preset.note}</span>
+      <span class="facts">${pills({ ...DEFAULTS, ...preset.cfg })}</span><i class="gate-go">Запустити <em>→</em></i></span>`;
     btn.onclick = () => {
       cfg = { ...DEFAULTS, ...preset.cfg };
       syncControls();
@@ -474,6 +561,19 @@ async function run() {
   restart(true);
 }
 
+$("open-playground").onclick = async () => {
+  setupError.hidden = true;
+  try {
+    playground ??= await import("./playground.js");
+    show("play"); // the canvas needs a visible, sized page before the 3D scene is built
+    playground.open();
+  } catch (error) {
+    show("setup");
+    setupError.textContent = `Не вдалося відкрити пісочницю (${error.message}). Цей браузер може не вміти 3D.`;
+    setupError.hidden = false;
+  }
+};
+$("pg-back").onclick = () => show("setup");
 $("start").onclick = launch;
 $("back").onclick = () => show("setup");
 $("reroll").onclick = () => {
@@ -749,7 +849,7 @@ function renderTheory() {
 // ---------- start ----------
 buildControls();
 buildBuilder();
+buildSteps();
 buildPresets();
 syncControls();
-syncView();
 requestAnimationFrame(frame);

@@ -6,6 +6,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import {
   MUTED, POP_S, RETURN_S, RING_S, STATE_COLORS, clamp, ease, stateAt, talkPhases,
 } from "./render.js";
+import { mulberry } from "./world.js";
 
 const MAX_RINGS = 28;
 const MAX_TALKS = 16;
@@ -14,7 +15,7 @@ const PLAY_SECONDS = 18; // same as main.js: a whole run at speed x1
 const HEAD_HEIGHT = 2.95; // head centre above the feet, in body radii
 const GAP = 4.6; // minimum distance between two standing people, in body radii
 
-function bubbleTexture(color) {
+export function bubbleTexture(color) {
   const c = document.createElement("canvas");
   c.width = 128;
   c.height = 64;
@@ -33,17 +34,6 @@ function bubbleTexture(color) {
     g.fill();
   }
   return new THREE.CanvasTexture(c);
-}
-
-function mulberry(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 /** Spread the 2D layout over the ground and push apart anyone standing too close. */
