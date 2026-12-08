@@ -33,3 +33,4 @@ uv run ruff check
 
 - Docs and report: `.claude/rules/docs.md`
 - Python code and tests: `.claude/rules/python.md`
+- After every change to code or docs, update `.claude/todo.md` in the same step: tick finished items, add new open items and findings, refresh the status line at the top.
