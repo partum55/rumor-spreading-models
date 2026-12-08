@@ -280,7 +280,7 @@ def e6() -> dict[str, float]:
     exact = r_inf_limit(1.0)
     rows = []
     for model in ("MT", "DK"):
-        for n_people, n_runs in ((100, 4000), (300, 2000), (1000, 1000)):
+        for n_people, n_runs in ((100, 20_000), (300, 10_000), (1000, 5000)):
             mc = _batch(
                 ModelParams(model, beta=1.0, alpha=1.0),
                 n_people=n_people,
@@ -296,6 +296,7 @@ def e6() -> dict[str, float]:
                     "runs": n_runs,
                     "early": int((~major).sum()),
                     "early_times_n": (~major).mean() * n_people,
+                    "early_se_times_n": np.sqrt((~major).sum()) / n_runs * n_people,
                     "mean_major": mc.r_inf[major].mean(),
                     "sd_major": sd,
                     "sd_sqrt_n": sd * np.sqrt(n_people),
@@ -500,10 +501,19 @@ def e10() -> dict[str, float]:
     _write(oat, "e10_oat")
     _save(plot_sensitivity(sobol, oat), "e10_sensitivity")
     heard, peak = [], []
-    for scale in (0.5, 1.0, 2.0, 4.0):  # (beta, alpha) -> c * (beta, alpha)
-        point = np.array([[2.0, scale, 0.01, 0.1]])
-        heard.append(_sens_heard(point)[0])
-        peak.append(_sens_t_peak(point)[0] * scale)
+    for scale in (
+        0.5,
+        1.0,
+        2.0,
+        4.0,
+    ):  # (beta, alpha, delta) -> c * (beta, alpha, delta)
+        res = solve_ode(
+            ModelParams("MT", beta=2.0 * scale, alpha=scale, delta=0.1 * scale),
+            s0=0.01,
+            n_points=2,
+        )
+        heard.append(res.r_inf)
+        peak.append(res.t_peak * scale)
     numbers["scaling_heard_spread"] = float(np.ptp(heard))
     numbers["scaling_t_peak_rel_spread"] = float(np.ptp(peak) / np.mean(peak))
     return numbers

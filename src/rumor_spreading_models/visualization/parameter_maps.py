@@ -56,7 +56,7 @@ def plot_forgetting(
     )
     ax.plot([0, 1], [0, 1], color="black", label=r"теорія $\delta/\beta$")
     ax.set_xlabel(r"$\delta/\beta$")
-    ax.set_ylabel("ймовірність раннього згасання")
+    ax.set_ylabel("ймовірність згасання")
     ax.legend()
     axes[1].hist(hist, bins=40, color=COLORS["R"], alpha=0.8)
     axes[1].set_xlabel("частка тих, хто дізнався чутку")
@@ -102,7 +102,10 @@ def plot_intervention(curves: pd.DataFrame, mc: pd.DataFrame, t_peak: float) -> 
     """curves: label, t_c, heard (ODE). mc: t_c, mean, sd (Gillespie)."""
     fig, ax = plt.subplots(figsize=(6.2, 3.8))
     for label, part in curves.groupby("label"):
-        ax.plot(part["t_c"], part["heard"], label=label)
+        # dashed beta lever, so the identical curves at delta = 0 stay visible
+        ax.plot(
+            part["t_c"], part["heard"], ls="--" if "beta" in label else "-", label=label
+        )
     ax.errorbar(
         mc["t_c"],
         mc["mean"],
@@ -135,6 +138,6 @@ def plot_sensitivity(sobol: pd.DataFrame, oat: pd.DataFrame) -> Figure:
         axes[0, col].set_title(name)
         one = oat[oat["output"] == name]
         axes[1, col].barh(one["param"], one["high"] - one["low"], color="#72B7B2")
-        axes[1, col].set_xlabel("зміна виходу від мінімуму до максимуму параметра")
+        axes[1, col].set_xlabel("зміна виходу (макс. мінус мін. параметра)")
     axes[0, 0].legend(fontsize=8)
     return fig

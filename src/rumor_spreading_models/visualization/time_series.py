@@ -87,11 +87,18 @@ def plot_convergence(data: pd.DataFrame, slope: float) -> Figure:
 
 
 def plot_clt(data: pd.DataFrame) -> Figure:
-    """data: model, N, sd_sqrt_n, early_times_n (spread, and early share times N)."""
+    """data: model, N, sd_sqrt_n, early_times_n, early_se_times_n (Poisson error)."""
     fig, axes = plt.subplots(1, 2, figsize=(10, 3.6))
     for model, part in data.groupby("model"):
         axes[0].plot(part["N"], part["sd_sqrt_n"], "o-", label=model)
-        axes[1].plot(part["N"], part["early_times_n"], "o-", label=model)
+        axes[1].errorbar(
+            part["N"],
+            part["early_times_n"],
+            yerr=part["early_se_times_n"],
+            fmt="o-",
+            capsize=3,
+            label=model,
+        )
     axes[0].set_ylabel(r"$\sqrt{N}\cdot\mathrm{sd}$ частки, що дізналась")
     axes[0].set_title("розкид великих спалахів $\\sim N^{-1/2}$")
     axes[1].set_ylabel(r"частка раннього згасання $\times\, N$")

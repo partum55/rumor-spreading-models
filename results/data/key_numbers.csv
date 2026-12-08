@@ -1,0 +1,60 @@
+experiment,name,value
+e1,r_inf_rho0.5,0.5828122014956422
+e1,r_inf_rho1,0.7968123011419844
+e1,r_inf_rho3,0.9801726093867803
+e1,s_max_rho0.5,0.18907078444861733
+e1,s_max_rho1,0.3068533197763931
+e1,s_max_rho3,0.5379020464044598
+e1,t_peak_rho0.5,13.646809226224091
+e1,t_peak_rho1,7.462150281680355
+e1,t_peak_rho3,2.812592150196216
+e10,scaling_heard_spread,1.0702549957386509e-13
+e10,scaling_t_peak_rel_spread,1.4246753602666235e-11
+e10,sobol_s1_alpha_$S_{\max}$,0.0
+e10,sobol_s1_alpha_час піку $t_{peak}$,0.2923304136950926
+e10,"sobol_s1_alpha_частка, що дізналась",0.0
+e10,sobol_s1_d_$S_{\max}$,0.1368471361841752
+e10,sobol_s1_d_час піку $t_{peak}$,0.0030353574850589204
+e10,"sobol_s1_d_частка, що дізналась",0.05709753486137129
+e10,sobol_s1_rho_$S_{\max}$,0.8587435425383717
+e10,sobol_s1_rho_час піку $t_{peak}$,0.4615188767653376
+e10,"sobol_s1_rho_частка, що дізналась",0.9100801477548991
+e10,sobol_s1_s0_$S_{\max}$,-0.0007527790580292071
+e10,sobol_s1_s0_час піку $t_{peak}$,0.08072149062791957
+e10,"sobol_s1_s0_частка, що дізналась",-0.0038251504059656893
+e2,h_drift_max,3.714473173488386e-11
+e2,isocline_i,0.3333333333333333
+e3,dr_inf_drho_rho1,0.2727357528515738
+e3,ds_max_drho_rho1,0.1931471805599453
+e3,max_abs_diff_r,0.0020061788305900663
+e3,max_abs_diff_s,0.009810487916103339
+e3,r_inf_rho1,0.7968121300200202
+e3,s_max_rho1,0.3068528194400547
+e4,early_extinct_DK,1.0
+e4,early_extinct_MT,0.0
+e4,mean_heard_major_DK,0.7971351351351351
+e4,mean_heard_major_MT,0.796941
+e4,r_inf_formula,0.7968121300200202
+e4,sd_heard_all_DK,0.03046205271572576
+e4,sd_heard_all_MT,0.015962215112925615
+e4,sd_heard_major_DK,0.017250620991893832
+e4,sd_heard_major_MT,0.015962215112925615
+e5,loglog_slope,-0.5057763785750294
+e6,early_MT_total,2.0
+e6,early_times_n_DK_N100,0.63
+e6,sd_sqrt_n_DK_N1000,0.55550842678642
+e6,sd_sqrt_n_MT_N1000,0.516673666810681
+e7,max_deviation_in_se,1.0757249579467185
+e7,share_between_modes,0.0
+e8,heard_rho2_p0,0.9404834378283684
+e8,heard_rho2_p0.5,0.2968964013428338
+e8,p_star_rho1,0.5
+e8,p_star_rho2,0.6666666666666667
+e8,p_star_rho4,0.8
+e9,heard_alpha_tc2,0.7316220713406016
+e9,heard_alpha_tc2_delta0.5,0.624344063177649
+e9,heard_beta_tc2,0.7316220713405392
+e9,heard_beta_tc2_delta0.5,0.40181557616311164
+e9,heard_no_intervention,0.9801726093867803
+e9,max_abs_diff_levers_delta0,2.0483614804334138e-13
+e9,t_peak,2.812592150196216
