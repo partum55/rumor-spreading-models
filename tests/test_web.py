@@ -50,13 +50,13 @@ def test_run_scenario_theory_matches_closed_form() -> None:
 
 
 @pytest.mark.parametrize("kind", ["ba", "ws", "er", "complete"])
-def test_run_scenario_gives_3d_positions_in_unit_cube(kind: str) -> None:
+def test_run_scenario_gives_positions_in_unit_square(kind: str) -> None:
     payload = run_scenario(**{**BASE, "graph_kind": kind, "n_people": 60})
-    xyz = np.array(payload["positions3"])
-    assert xyz.shape == (60, 3)
-    assert xyz.min() >= 0
-    assert xyz.max() <= 1
-    assert (xyz.max(axis=0) - xyz.min(axis=0) > 0.5).all()  # uses all three axes
+    xy = np.array(payload["positions"])
+    assert xy.shape == (60, 2)
+    assert xy.min() >= 0
+    assert xy.max() <= 1
+    assert (xy.max(axis=0) - xy.min(axis=0) > 0.5).all()  # uses both axes
 
 
 def test_run_scenario_same_seed_same_graph() -> None:

@@ -35,31 +35,13 @@ def _build_graph(kind: str, n_people: int, seed: int) -> nx.Graph:
     raise ValueError(f"graph_kind must be one of {GRAPH_KINDS}, got {kind!r}")
 
 
-def _fibonacci_sphere(n_points: int) -> np.ndarray:
-    """Evenly spread points on a unit sphere, shape (n_points, 3)."""
-    k = np.arange(n_points) + 0.5
-    polar = np.arccos(1 - 2 * k / n_points)
-    azimuth = np.pi * (1 + 5**0.5) * k  # golden angle steps
-    return np.column_stack(
-        [
-            np.sin(polar) * np.cos(azimuth),
-            np.sin(polar) * np.sin(azimuth),
-            np.cos(polar),
-        ]
-    )
-
-
-def _positions(graph: nx.Graph, kind: str, seed: int, *, dim: int = 2) -> np.ndarray:
-    """Node coordinates scaled to [0, 1] on every axis, shape (n_people, dim)."""
-    n_people = graph.number_of_nodes()
-    if kind == "complete" and dim == 3:  # a force layout of a clique is a blob
-        xy = _fibonacci_sphere(n_people)
-    elif kind == "complete":
+def _positions(graph: nx.Graph, kind: str, seed: int) -> np.ndarray:
+    """Node coordinates scaled to [0, 1] on both axes, shape (n_people, 2)."""
+    if kind == "complete":  # a force layout of a clique is a blob
         layout = nx.circular_layout(graph)
-        xy = np.array([layout[v] for v in range(n_people)])
     else:
-        layout = nx.spring_layout(graph, dim=dim, seed=seed)
-        xy = np.array([layout[v] for v in range(n_people)])
+        layout = nx.spring_layout(graph, seed=seed)
+    xy = np.array([layout[v] for v in range(graph.number_of_nodes())])
     span = xy.max(axis=0) - xy.min(axis=0)
     return (xy - xy.min(axis=0)) / np.where(span > 0, span, 1.0)
 
@@ -98,7 +80,6 @@ def run_scenario(
     res = run.result
     return {
         "positions": _positions(graph, graph_kind, seed).tolist(),
-        "positions3": _positions(graph, graph_kind, seed, dim=3).tolist(),
         "edges": [[int(u), int(v)] for u, v in graph.edges],
         "initial_state": run.initial_state.tolist(),
         "events": run.events.tolist(),

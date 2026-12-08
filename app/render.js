@@ -37,7 +37,6 @@ export function prepare(payload) {
   const model = {
     n,
     pos: payload.positions,
-    pos3: payload.positions3,
     edges: payload.edges,
     initial,
     ev,

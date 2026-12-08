@@ -289,7 +289,7 @@ let mode3d = false;
 let module3d = null;
 const hintEl = document.getElementById("hint");
 const HINT_2D = "Колесо миші наближає, перетягування рухає камеру, подвійний клік повертає. Кільця розходяться від тих, хто щойно дізнався.";
-const HINT_3D = "Перетягніть, щоб обертати сцену, колесо наближає, права кнопка зсуває. Помаранчеві крапки між людьми це шепіт.";
+const HINT_3D = "Перетягніть, щоб обертати сцену, колесо наближає, права кнопка зсуває. Хто вже розповів, іде гуляти.";
 
 /** Show the canvases of the current mode; the 3D scenes are built on first use. */
 async function applyMode() {
