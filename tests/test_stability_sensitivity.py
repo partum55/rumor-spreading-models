@@ -2,12 +2,11 @@ import numpy as np
 import pytest
 
 from rumor_spreading_models.analysis.equilibria import final_size, kappa, s_max_limit
-from rumor_spreading_models.analysis.sensitivity import (
-    dr_inf_drho,
-    ds_max_drho,
+from rumor_spreading_models.analysis.global_sensitivity import (
     one_at_a_time,
     sobol_indices,
 )
+from rumor_spreading_models.analysis.sensitivity import dr_inf_drho, ds_max_drho
 from rumor_spreading_models.analysis.stability import (
     equilibrium_eigenvalues,
     jacobian,

@@ -3,11 +3,11 @@
 Стан на 2026-12-08. Готово: `research/mathematical_foundation.md` (модель, виведення рівнянь, збереження суми,
 невід'ємність, перехід до двох змінних, безрозмірна форма), `research/model_specification.md` (після ревю),
 `research/relevance.md`, `research/references.bib` (20 джерел), код: ODE, Gillespie, Монте-Карло,
-симуляція на мережах, розширення моделі (забування $\delta$, prebunking $p$, втручання $t_c$), аналітика
-(перший інтеграл з $\delta$, $R_\infty$ через Lambert W з будь-якого стану, $S_{\max}$, поріг prebunking, власні значення,
-похідні, Sobol), 154 тести. Модулі `visualization/` і `experiments.py` (E1–E10) написані, але `experiments.py` ще на старому
-API і не запускається: треба перенести на `solve_ode`, `run_monte_carlo`, `simulate`. Порожні: `analytical_analysis.md`,
-`computational_experiments.md`, `literature_review.md`, `report/main.md`.
+симуляція на мережах, sensitivity analysis (похідні, еластичності, OAT), розширення моделі (забування $\delta$,
+prebunking $p$, втручання $t_c$), аналітика (перший інтеграл з $\delta$, $R_\infty$ через Lambert W з будь-якого стану,
+$S_{\max}$, поріг prebunking, власні значення), глобальна чутливість (Sobol). Модулі `visualization/` і `experiments.py`
+(E1–E10) написані, E1–E10 запущені. Порожні: `analytical_analysis.md`, `computational_experiments.md`,
+`literature_review.md`, `report/main.md`.
 
 Порядок відповідає вагам у рубриці. Зроблене відмічаємо тут.
 
@@ -36,10 +36,15 @@ API і не запускається: треба перенести на `solve_
       З забуванням $\delta$: ймовірність згасання $\delta/\beta$ (процес розгалуження), поріг $\beta > \delta$.
 - [ ] Пояснити, чому на мережах раннє згасання є: той, хто передав чутку, сусід нового поширювача.
       У симуляціях на графах BA і малого світу бувають запуски з 0.1% тих, хто дізнався. Знайти джерело (Moreno 2004?).
-- [ ] Sensitivity analysis (`saltelli2008global` є в bib, але не використаний):
-  - аналітично $\partial R_\infty/\partial\rho$ і $\partial S_{\max}/\partial\rho$ через теорему про неявну функцію;
-  - чисельно OAT або Sobol по $\beta$, $\alpha$, $s_0$, $N$;
-  - показати, що форма розв'язку залежить тільки від $\rho$, а $\beta$ і $\alpha$ задають лише масштаб часу.
+- [ ] Sensitivity analysis у тексті (`saltelli2008global` цитується в коді, у документах ще ні):
+  - вивести аналітично $dR_\infty/d\rho = R(1-R)/(1-(1+\rho)(1-R))$ і $dS_{\max}/d\rho = \ln(1+\rho)/\rho^2 - 1/(\rho(1+\rho))$.
+    У коді вони вже є і збігаються з чисельним диференціюванням;
+  - еластичність по $\beta$ дорівнює $\varepsilon$, по $\alpha$ дорівнює $-\varepsilon$ (бо $\rho = \beta/\alpha$).
+    З коду: $\varepsilon_{R_\infty}$ = 0.557, 0.342, 0.145, 0.013 при $\rho$ = 0.5, 1, 2, 5.
+    При $\rho = 1$: +10% до $\beta$ дає +3.4% до $R_\infty$. Чим сильніша чутка, тим менше на неї впливає зміна параметрів;
+  - $\beta$ і $\alpha$ окремо задають лише масштаб часу: при тому самому $\rho$ пік настає у $f$ разів раніше, якщо $\alpha$ більше в $f$ разів;
+  - розкид $R_\infty$ (MT, $\rho = 1$, $k = 1$, 40 запусків): std = 0.043, 0.017, 0.0076, 0.0039 при $N$ = 200, 1000, 5000, 20000,
+    тобто $\text{std}\sqrt{N} \approx 0.54$; середнє ≈ 0.797 при всіх $N$.
 
 ## 2. Код, контракт у `research/model_specification.md`
 
@@ -55,15 +60,17 @@ API і не запускається: треба перенести на `solve_
       $p^* = 1 - 1/\kappa$; перевірено проти ODE для MT і DK з $\delta$ і для стану після втручання.
 - [x] Розширення $\delta$ (забування), $p$ (prebunking), `Intervention` ($\beta, \alpha$ змінюються в $t_c$) в ODE, Gillespie і
       Монте-Карло; без них поведінка її коду не змінилась (усі її тести проходять).
-- [x] `analysis/sensitivity.py`: $\partial R_\infty/\partial\rho$ і $\partial S_{\max}/\partial\rho$ (теорема про неявну функцію),
-      OAT, Sobol (Saltelli, Jansen), перевірений на функції Ishigami. Сам експеримент E10 ще не запущено.
-- [ ] Перенести `experiments.py` (E1–E10) на поточне API і запустити; результати в `results/data`, `results/figures`.
-- [ ] E6 переробити: розкид по великих спалахах і частка раннього згасання окремо (DK мають $\sim 1/N$).
+- [x] `analysis/sensitivity.py` (Maryna): похідні $dR_\infty/d\rho$ (теорема про неявну функцію), $dS_{\max}/d\rho$,
+      еластичності, перебір $\rho$, OAT по $\beta$, $\alpha$, $s_0$ через ODE, розкид $R_\infty$ за $N$ (Монте-Карло).
+- [x] `analysis/global_sensitivity.py`: Sobol (Saltelli, Jansen, перевірений на Ishigami) і OAT по $(\rho, \alpha, s_0, d)$.
+      Для $R_\infty$ і $S_{\max}$ $\alpha$ нічого не дає (тільки $\rho$), але для часу піку дає: це показує E10.
+- [x] `analysis/stability.py`: `reduced_rhs` (дві змінні, безрозмірна форма) для фазового портрета.
 - [x] `simulation/network.py`: точна симуляція на рівні людей на будь-якому графі `networkx`, MT і DK.
       Повний граф збігається з mean-field; на розріджених графах чутку дізнається менше людей.
 - [ ] Експерименти на мережах: Erdős–Rényi, Barabási–Albert, малий світ проти mean-field при різних $\rho$.
 - [x] `tests/`: перевірки з розділу 8 специфікації і з `.claude/rules/python.md` для ODE, Gillespie і Монте-Карло.
 - [ ] `visualization/`: усі модулі порожні, див. розділ 4.
+- [x] Прибрати порожні `__init__.py` (підпакети працюють як namespace packages).
 - [ ] Прибрати зайве: `sympy`, `plotly`, Jupyter, якщо не знадобляться. `main()` вже не заглушка (запуск експериментів),
       `pandas` використовується для CSV в `experiments.py`, тож лишаються, якщо не домовимось інакше.
 
@@ -74,7 +81,7 @@ API і не запускається: треба перенести на `solve_
 | rumor spreading, compartmental models, Daley–Kendall, Maki–Thompson, ISS | покриті в `mathematical_foundation.md` |
 | mean-field approximation | слово є, аналізу немає (розділ 1) |
 | social network diffusion | немає: потрібні симуляції на графах і теорія (Moreno, Nekovee) |
-| sensitivity analysis | немає |
+| sensitivity analysis | код і числа є (`analysis/sensitivity.py`), треба виведення в `analytical_analysis.md` і графік |
 
 - [ ] `research/literature_review.md`: класичні моделі, мережеві моделі (Zanette, Moreno, Nekovee),
       сучасні застосування (наприклад, дані з Twitter).

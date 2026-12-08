@@ -19,7 +19,9 @@ def plot_compartments(data: pd.DataFrame) -> Figure:
         ax.set_title(rf"$\rho = {rho:g}$")
         ax.set_xlabel(r"час $\tau = \alpha t$ (безрозмірний)")
     axes[0, 0].set_ylabel("частка населення")
-    axes[0, 0].legend(loc="center right")
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.subplots_adjust(bottom=0.26)  # room under the axis labels for the legend
+    fig.legend(handles, labels, loc="lower center", ncol=3)
     return fig
 
 
@@ -46,21 +48,26 @@ def plot_trajectories_vs_ode(runs: pd.DataFrame, ode: pd.DataFrame) -> Figure:
 
 
 def plot_final_size_hist(runs: pd.DataFrame, exact: float) -> Figure:
-    """runs: model, heard. Histogram per model with the formula value marked."""
-    fig, ax = plt.subplots(figsize=(5.4, 3.6))
-    bins = np.linspace(runs["heard"].min(), runs["heard"].max(), 40)
+    """runs: model, heard. Histogram of major outbreaks; early extinctions counted."""
+    fig, ax = plt.subplots(figsize=(5.6, 3.6))
+    major = runs["heard"] > 0.5 * exact
+    bins = np.linspace(
+        runs.loc[major, "heard"].min(), runs.loc[major, "heard"].max(), 40
+    )
     for model, color in zip(("MT", "DK"), ("#4C78A8", "#F58518"), strict=True):
+        mine = runs["model"] == model
+        early, total = int((mine & ~major).sum()), int(mine.sum())
         ax.hist(
-            runs.loc[runs["model"] == model, "heard"],
+            runs.loc[mine & major, "heard"],
             bins=bins,
             alpha=0.55,
             color=color,
-            label=model,
+            label=f"{model} (згасли рано: {early} з {total})",
         )
     ax.axvline(exact, color="black", ls="--", label=r"$R_\infty$ з рівняння")
     ax.set_xlabel("частка тих, хто дізнався чутку")
     ax.set_ylabel("кількість запусків")
-    ax.legend()
+    ax.legend(fontsize=8)
     return fig
 
 
@@ -80,13 +87,18 @@ def plot_convergence(data: pd.DataFrame, slope: float) -> Figure:
 
 
 def plot_clt(data: pd.DataFrame) -> Figure:
-    """data: model, N, sd_sqrt_n. A flat line means sd of final size ~ 1/sqrt(N)."""
-    fig, ax = plt.subplots(figsize=(5.2, 3.6))
+    """data: model, N, sd_sqrt_n, early_times_n (spread, and early share times N)."""
+    fig, axes = plt.subplots(1, 2, figsize=(10, 3.6))
     for model, part in data.groupby("model"):
-        ax.plot(part["N"], part["sd_sqrt_n"], "o-", label=model)
-    ax.set_xscale("log")
-    ax.set_ylim(bottom=0)
-    ax.set_xlabel("розмір популяції $N$")
-    ax.set_ylabel(r"$\sqrt{N}\cdot\mathrm{sd}$ частки, що дізналась")
-    ax.legend()
+        axes[0].plot(part["N"], part["sd_sqrt_n"], "o-", label=model)
+        axes[1].plot(part["N"], part["early_times_n"], "o-", label=model)
+    axes[0].set_ylabel(r"$\sqrt{N}\cdot\mathrm{sd}$ частки, що дізналась")
+    axes[0].set_title("розкид великих спалахів $\\sim N^{-1/2}$")
+    axes[1].set_ylabel(r"частка раннього згасання $\times\, N$")
+    axes[1].set_title("раннє згасання $\\sim 1/N$ (DK)")
+    for ax in axes:
+        ax.set_xscale("log")
+        ax.set_ylim(bottom=0)
+        ax.set_xlabel("розмір популяції $N$")
+        ax.legend()
     return fig

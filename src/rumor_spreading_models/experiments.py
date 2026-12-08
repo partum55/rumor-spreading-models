@@ -15,22 +15,26 @@ from matplotlib.figure import Figure
 from rumor_spreading_models.analysis.equilibria import (
     final_size,
     prebunk_threshold,
-    s_max,
+    r_inf_limit,
+    s_max_from_state,
+    s_max_limit,
+)
+from rumor_spreading_models.analysis.global_sensitivity import (
+    one_at_a_time,
+    sobol_indices,
 )
 from rumor_spreading_models.analysis.invariants import (
     first_integral,
     first_integral_drift,
 )
-from rumor_spreading_models.analysis.sensitivity import (
-    dr_inf_drho,
-    ds_max_drho,
-    one_at_a_time,
-    sobol_indices,
-)
+from rumor_spreading_models.analysis.sensitivity import dr_inf_drho, ds_max_drho
 from rumor_spreading_models.analysis.stability import reduced_rhs
-from rumor_spreading_models.models import Intervention, ModelParams
-from rumor_spreading_models.simulation.monte_carlo import run_many, sample_trajectories
-from rumor_spreading_models.simulation.ode import OdeResult, solve_ode
+from rumor_spreading_models.models.params import Intervention, ModelParams
+from rumor_spreading_models.simulation.monte_carlo import (
+    MonteCarloResult,
+    run_monte_carlo,
+)
+from rumor_spreading_models.simulation.ode import solve_ode
 from rumor_spreading_models.visualization import save_figure
 from rumor_spreading_models.visualization.parameter_maps import (
     plot_forgetting,
@@ -50,8 +54,7 @@ from rumor_spreading_models.visualization.time_series import (
 
 RESULTS = Path("results")
 SEED = 2026
-T_MAX = 1000.0  # in 1/alpha units, long enough for S to fall below 1e-10
-S0_LIMIT = 1e-12  # stands for s0 -> 0 in the closed formulas
+MAJOR = 0.5  # a run is a major outbreak if it reaches this share of the limit R_inf
 
 
 def _write(frame: pd.DataFrame, name: str) -> None:
@@ -64,31 +67,60 @@ def _save(fig: Figure, name: str) -> None:
     save_figure(fig, RESULTS / "figures" / f"{name}.png")
 
 
-def _peak_time(result: OdeResult) -> float:
-    return float(result.t[np.argmax(result.y[1])])
+def _mt(beta: float, delta: float = 0.0) -> ModelParams:
+    return ModelParams("MT", beta=beta, alpha=1.0, delta=delta)
+
+
+def _batch(
+    params: ModelParams, *, n_people: int, k: int, n_runs: int, **kw: object
+) -> MonteCarloResult:
+    """Summaries only: a two-point grid skips the trajectory storage."""
+    return run_monte_carlo(
+        params, n_people=n_people, k=k, n_runs=n_runs, seed=SEED, n_grid=2, **kw
+    )
+
+
+def _trajectory_frame(
+    mc: MonteCarloResult, model: str, keep: np.ndarray
+) -> pd.DataFrame:
+    """Long format of every run on the grid points selected by `keep`."""
+    frames = []
+    for run, one in enumerate(mc.fractions):
+        frames.append(
+            pd.DataFrame(
+                {
+                    "model": model,
+                    "run": run,
+                    "t": mc.t[keep],
+                    "I": one[0, keep],
+                    "S": one[1, keep],
+                    "R": one[2, keep],
+                }
+            )
+        )
+    return pd.concat(frames)
 
 
 def e1() -> dict[str, float]:
     """Time series I, S, R for several rho (ODE)."""
     frames, numbers = [], {}
     for rho in (0.5, 1.0, 3.0):
-        params = ModelParams("MT", N=10_000, beta=rho, alpha=1.0, k=10)
-        result = solve_ode(params, t_max=T_MAX, n_points=4001)
-        shown = result.t <= result.t[np.argmax(result.y[1] < 1e-4)]  # active phase
+        res = solve_ode(_mt(rho), s0=0.001, n_points=4001)
+        shown = res.t <= res.t[np.argmax(res.s_frac < 1e-4)]  # active phase only
         frames.append(
             pd.DataFrame(
                 {
                     "rho": rho,
-                    "t": result.t[shown],
-                    "I": result.y[0, shown],
-                    "S": result.y[1, shown],
-                    "R": result.y[2, shown],
+                    "t": res.t[shown],
+                    "I": res.i_frac[shown],
+                    "S": res.s_frac[shown],
+                    "R": res.r_frac[shown],
                 }
             )
         )
-        numbers[f"r_inf_rho{rho:g}"] = float(result.y[2, -1])
-        numbers[f"s_max_rho{rho:g}"] = float(result.y[1].max())
-        numbers[f"t_peak_rho{rho:g}"] = _peak_time(result)
+        numbers[f"r_inf_rho{rho:g}"] = res.r_inf
+        numbers[f"s_max_rho{rho:g}"] = res.s_max
+        numbers[f"t_peak_rho{rho:g}"] = res.t_peak
     data = pd.concat(frames)
     _write(data, "e1_time_series")
     _save(plot_compartments(data), "e1_time_series")
@@ -97,30 +129,23 @@ def e1() -> dict[str, float]:
 
 def e2() -> dict[str, float]:
     """Phase portrait in the (I, S) triangle for rho = 2."""
-    rho, n_people = 2.0, 10**6
+    rho = 2.0
     axis = np.linspace(0.02, 0.98, 25)
     i_grid, s_grid = np.meshgrid(axis, axis)
     outside = i_grid + s_grid > 1
     di, ds = reduced_rhs(rho, 0.0, i_grid, s_grid)
-    h = first_integral(rho, 0.0, i_grid, s_grid)
+    h = first_integral(i_grid, s_grid, rho)
     for array in (di, ds, h):
         array[outside] = np.nan
     starts = [(0.99, 0.01), (0.9, 0.05), (0.8, 0.2), (0.6, 0.1), (0.5, 0.3), (0.3, 0.2)]
     paths, frames, drift = [], [], 0.0
     for number, (i0, s0) in enumerate(starts):
-        params = ModelParams(
-            "MT",
-            N=n_people,
-            beta=rho,
-            k=round(s0 * n_people),
-            p=round(1 - i0 - s0, 12),
-        )
-        result = solve_ode(params, t_max=T_MAX, n_points=400)
-        paths.append(result.y[:2])
-        drift = max(drift, first_integral_drift(rho, 0.0, result.y[0], result.y[1]))
+        res = solve_ode(_mt(rho), s0=s0, p=round(1 - i0 - s0, 12), n_points=400)
+        paths.append(np.stack([res.i_frac, res.s_frac]))
+        drift = max(drift, first_integral_drift(res.i_frac, res.s_frac, rho))
         frames.append(
             pd.DataFrame(
-                {"start": number, "t": result.t, "I": result.y[0], "S": result.y[1]}
+                {"start": number, "t": res.t, "I": res.i_frac, "S": res.s_frac}
             )
         )
     _write(pd.concat(frames), "e2_phase_trajectories")
@@ -134,101 +159,115 @@ def e3() -> dict[str, float]:
     curve = pd.DataFrame(
         {
             "rho": rhos,
-            "r_inf": [final_size(r, 0.0, S0_LIMIT) for r in rhos],
-            "s_max": [s_max(r, 0.0, 1.0, 0.0) for r in rhos],
+            "r_inf": [r_inf_limit(r) for r in rhos],
+            "s_max": [s_max_limit(r) for r in rhos],
         }
     )
     rows = []
     for rho in (0.2, 0.4, 0.7, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0):
-        runs = run_many(ModelParams("MT", N=1000, beta=rho, k=1), n_runs=200, seed=SEED)
+        mc = _batch(_mt(rho), n_people=1000, k=1, n_runs=200)
         rows.append(
             {
                 "rho": rho,
-                "r_mean": runs["heard"].mean(),
-                "r_sd": runs["heard"].std(),
-                "s_mean": runs["s_peak"].mean(),
-                "s_sd": runs["s_peak"].std(),
-                "r_formula": final_size(rho, 0.0, S0_LIMIT),
-                "s_formula": s_max(rho, 0.0, 1.0, 0.0),
+                "r_mean": mc.r_inf.mean(),
+                "r_sd": mc.r_inf.std(ddof=1),
+                "s_mean": mc.s_max.mean(),
+                "s_sd": mc.s_max.std(ddof=1),
+                "r_formula": r_inf_limit(rho),
+                "s_formula": s_max_limit(rho),
             }
         )
-    mc = pd.DataFrame(rows)
+    mc_frame = pd.DataFrame(rows)
     _write(curve, "e3_formulas")
-    _write(mc, "e3_monte_carlo")
-    _save(plot_rho_dependence(curve, mc), "e3_rho_dependence")
+    _write(mc_frame, "e3_monte_carlo")
+    _save(plot_rho_dependence(curve, mc_frame), "e3_rho_dependence")
     return {
-        "r_inf_rho1": final_size(1.0, 0.0, S0_LIMIT),
-        "s_max_rho1": s_max(1.0, 0.0, 1.0, 0.0),
+        "r_inf_rho1": r_inf_limit(1.0),
+        "s_max_rho1": s_max_limit(1.0),
         "dr_inf_drho_rho1": dr_inf_drho(1.0),
         "ds_max_drho_rho1": ds_max_drho(1.0),
-        "max_abs_diff_r": float((mc["r_mean"] - mc["r_formula"]).abs().max()),
-        "max_abs_diff_s": float((mc["s_mean"] - mc["s_formula"]).abs().max()),
+        "max_abs_diff_r": float(
+            (mc_frame["r_mean"] - mc_frame["r_formula"]).abs().max()
+        ),
+        "max_abs_diff_s": float(
+            (mc_frame["s_mean"] - mc_frame["s_formula"]).abs().max()
+        ),
     }
 
 
 def e4() -> dict[str, float]:
     """Gillespie trajectories over the ODE, and final size histograms MT vs DK."""
     run_frames, ode_frames = [], []
-    for model, t_end in (("MT", 20.0), ("DK", 10.0)):
-        params = ModelParams(model, N=2000, beta=2.0, k=20)  # fixed s0 = 0.01
-        ode = solve_ode(params, t_max=t_end, n_points=201)
-        trajectories = sample_trajectories(params, n_runs=30, seed=SEED, grid=ode.t)
+    for model, t_plot in (("MT", 20.0), ("DK", 10.0)):
+        params = ModelParams(model, beta=2.0, alpha=1.0)
+        mc = run_monte_carlo(  # fixed s0 = 20 / 2000 = 0.01
+            params, n_people=2000, k=20, n_runs=30, seed=SEED, n_grid=401
+        )
+        keep = mc.t <= t_plot
+        ode = solve_ode(params, s0=0.01, n_points=20_001)
         ode_frames.append(
             pd.DataFrame(
                 {
                     "model": model,
-                    "t": ode.t,
-                    "I": ode.y[0],
-                    "S": ode.y[1],
-                    "R": ode.y[2],
+                    "t": mc.t[keep],
+                    "I": np.interp(mc.t[keep], ode.t, ode.i_frac),
+                    "S": np.interp(mc.t[keep], ode.t, ode.s_frac),
+                    "R": np.interp(mc.t[keep], ode.t, ode.r_frac),
                 }
             )
         )
-        for run, one in enumerate(trajectories):
-            run_frames.append(
-                pd.DataFrame(
-                    {
-                        "model": model,
-                        "run": run,
-                        "t": ode.t,
-                        "I": one[0],
-                        "S": one[1],
-                        "R": one[2],
-                    }
-                )
-            )
-    runs, ode = pd.concat(run_frames), pd.concat(ode_frames)
+        run_frames.append(_trajectory_frame(mc, model, keep))
+    runs, ode_curves = pd.concat(run_frames), pd.concat(ode_frames)
     _write(runs, "e4_trajectories")
-    _write(ode, "e4_ode")
-    _save(plot_trajectories_vs_ode(runs, ode), "e4_trajectories")
+    _write(ode_curves, "e4_ode")
+    _save(plot_trajectories_vs_ode(runs, ode_curves), "e4_trajectories")
+    exact = r_inf_limit(1.0)
     sizes = pd.concat(
         [
-            run_many(ModelParams(m, N=1000, beta=1.0, k=1), n_runs=1000, seed=SEED)
-            for m in ("MT", "DK")
+            pd.DataFrame(
+                {
+                    "model": model,
+                    "heard": _batch(
+                        ModelParams(model, beta=1.0, alpha=1.0),
+                        n_people=1000,
+                        k=1,
+                        n_runs=1000,
+                    ).r_inf,
+                }
+            )
+            for model in ("MT", "DK")
         ]
     )
     _write(sizes, "e4_final_size")
-    exact = final_size(1.0, 0.0, S0_LIMIT)
     _save(plot_final_size_hist(sizes, exact), "e4_final_size_hist")
-    by_model = sizes.groupby("model")["heard"]
-    return {
-        "mean_heard_MT": float(by_model.mean()["MT"]),
-        "mean_heard_DK": float(by_model.mean()["DK"]),
-        "sd_heard_MT": float(by_model.std()["MT"]),
-        "sd_heard_DK": float(by_model.std()["DK"]),
-        "r_inf_formula": exact,
-    }
+    numbers = {"r_inf_formula": exact}
+    for model, part in sizes.groupby("model"):
+        major = part["heard"] > MAJOR * exact
+        numbers[f"early_extinct_{model}"] = float((~major).sum())
+        numbers[f"mean_heard_major_{model}"] = float(part.loc[major, "heard"].mean())
+        numbers[f"sd_heard_major_{model}"] = float(part.loc[major, "heard"].std(ddof=1))
+        numbers[f"sd_heard_all_{model}"] = float(part["heard"].std(ddof=1))
+    return numbers
 
 
 def e5() -> dict[str, float]:
     """Kurtz: distance of single runs to the ODE shrinks like N^(-1/2)."""
     rows = []
     for n_people in (100, 300, 1000, 3000, 10_000):
-        params = ModelParams("MT", N=n_people, beta=2.0, k=round(0.01 * n_people))
-        ode = solve_ode(params, t_max=20.0, n_points=201)
-        runs = sample_trajectories(params, n_runs=30, seed=SEED, grid=ode.t)
-        err = np.abs(runs - ode.y).max(axis=(1, 2))
-        rows.append({"N": n_people, "err_mean": err.mean(), "err_sd": err.std()})
+        k = round(0.01 * n_people)  # fixed s0 = 0.01, not k = 1
+        mc = run_monte_carlo(
+            _mt(2.0), n_people=n_people, k=k, n_runs=30, seed=SEED, n_grid=401
+        )
+        ode = solve_ode(_mt(2.0), s0=k / n_people, n_points=20_001)
+        keep = mc.t <= 20.0
+        exact = np.stack(
+            [
+                np.interp(mc.t[keep], ode.t, y)
+                for y in (ode.i_frac, ode.s_frac, ode.r_frac)
+            ]
+        )
+        err = np.abs(mc.fractions[:, :, keep] - exact).max(axis=(1, 2))
+        rows.append({"N": n_people, "err_mean": err.mean(), "err_sd": err.std(ddof=1)})
     data = pd.DataFrame(rows)
     slope = float(np.polyfit(np.log(data["N"]), np.log(data["err_mean"]), 1)[0])
     _write(data, "e5_convergence")
@@ -237,28 +276,42 @@ def e5() -> dict[str, float]:
 
 
 def e6() -> dict[str, float]:
-    """CLT for the final size from one spreader: sd * sqrt(N) is flat."""
+    """From one spreader: spread of major outbreaks ~ N^-1/2, early extinction ~ 1/N."""
+    exact = r_inf_limit(1.0)
     rows = []
     for model in ("MT", "DK"):
-        for n_people in (100, 300, 1000, 3000):
-            params = ModelParams(model, N=n_people, beta=1.0, k=1)
-            heard = run_many(params, n_runs=400, seed=SEED)["heard"]
+        for n_people, n_runs in ((100, 4000), (300, 2000), (1000, 1000)):
+            mc = _batch(
+                ModelParams(model, beta=1.0, alpha=1.0),
+                n_people=n_people,
+                k=1,
+                n_runs=n_runs,
+            )
+            major = mc.r_inf > MAJOR * exact
+            sd = mc.r_inf[major].std(ddof=1)
             rows.append(
                 {
                     "model": model,
                     "N": n_people,
-                    "mean": heard.mean(),
-                    "sd": heard.std(),
-                    "sd_sqrt_n": heard.std() * np.sqrt(n_people),
+                    "runs": n_runs,
+                    "early": int((~major).sum()),
+                    "early_times_n": (~major).mean() * n_people,
+                    "mean_major": mc.r_inf[major].mean(),
+                    "sd_major": sd,
+                    "sd_sqrt_n": sd * np.sqrt(n_people),
                 }
             )
     data = pd.DataFrame(rows)
     _write(data, "e6_clt")
     _save(plot_clt(data), "e6_clt")
-    last = data[data["N"] == 3000].set_index("model")["sd_sqrt_n"]
+    at = data[data["N"] == 1000].set_index("model")
     return {
-        "sd_sqrt_n_MT_N3000": float(last["MT"]),
-        "sd_sqrt_n_DK_N3000": float(last["DK"]),
+        "sd_sqrt_n_MT_N1000": float(at.loc["MT", "sd_sqrt_n"]),
+        "sd_sqrt_n_DK_N1000": float(at.loc["DK", "sd_sqrt_n"]),
+        "early_times_n_DK_N100": float(
+            data[(data["model"] == "DK") & (data["N"] == 100)]["early_times_n"].iloc[0]
+        ),
+        "early_MT_total": float(data[data["model"] == "MT"]["early"].sum()),
     }
 
 
@@ -267,35 +320,26 @@ def e7() -> dict[str, float]:
     beta, n_runs = 2.0, 400
     rows = []
     for ratio in (0.1, 0.2, 0.3, 0.4, 0.5, 0.6):  # near 1 the early/late split blurs
-        params = ModelParams("MT", N=500, beta=beta, k=1, delta=ratio * beta)
-        p_ext = run_many(params, n_runs=n_runs, seed=SEED)["early"].mean()
+        mc = _batch(_mt(beta, ratio * beta), n_people=500, k=1, n_runs=n_runs)
+        p_ext = float((mc.r_inf < 0.05).mean())
         rows.append(
             {
                 "delta_over_beta": ratio,
                 "p_ext": p_ext,
-                "se": np.sqrt(p_ext * (1 - p_ext) / n_runs),
+                "se": float(np.sqrt(p_ext * (1 - p_ext) / n_runs)),
             }
         )
     ext = pd.DataFrame(rows)
-    two_modes = run_many(
-        ModelParams("MT", N=1000, beta=beta, k=1, delta=0.5 * beta),
-        n_runs=1000,
-        seed=SEED,
-    )
+    two_modes = _batch(_mt(beta, 0.5 * beta), n_people=1000, k=1, n_runs=1000).r_inf
     rho_axis, d_axis = np.linspace(0.05, 4, 120), np.linspace(0.0, 4, 120)
     size = np.array([[final_size(r, d, 0.001) for r in rho_axis] for d in d_axis])
     _write(ext, "e7_extinction")
-    _write(two_modes, "e7_two_modes")
-    _save(
-        plot_forgetting(ext, two_modes["heard"].to_numpy(), (rho_axis, d_axis, size)),
-        "e7_forgetting",
-    )
+    _write(pd.DataFrame({"heard": two_modes}), "e7_two_modes")
+    _save(plot_forgetting(ext, two_modes, (rho_axis, d_axis, size)), "e7_forgetting")
     deviation = (ext["p_ext"] - ext["delta_over_beta"]).abs() / ext["se"]
     return {
         "max_deviation_in_se": float(deviation.max()),
-        "share_between_modes": float(
-            ((two_modes["heard"] > 0.05) & (two_modes["heard"] < 0.3)).mean()
-        ),
+        "share_between_modes": float(((two_modes > 0.05) & (two_modes < 0.3)).mean()),
     }
 
 
@@ -318,15 +362,21 @@ def e8() -> dict[str, float]:
     rows = []
     for rho in (1.0, 2.0, 4.0):
         for p in (0.0, 0.2, 0.4, 0.5, 0.6, 0.7, 0.8):
-            params = ModelParams(
-                "MT", N=n_people, beta=rho, k=round(s0 * n_people), p=p
+            mc = _batch(
+                _mt(rho), n_people=n_people, k=round(s0 * n_people), n_runs=40, p=p
             )
-            heard = run_many(params, n_runs=40, seed=SEED)["heard"]
-            rows.append({"rho": rho, "p": p, "mean": heard.mean(), "sd": heard.std()})
-    mc = pd.DataFrame(rows)
+            rows.append(
+                {
+                    "rho": rho,
+                    "p": p,
+                    "mean": mc.r_inf.mean(),
+                    "sd": mc.r_inf.std(ddof=1),
+                }
+            )
+    mc_frame = pd.DataFrame(rows)
     _write(curve, "e8_formulas")
-    _write(mc, "e8_monte_carlo")
-    _save(plot_prebunk(curve, mc), "e8_prebunk")
+    _write(mc_frame, "e8_monte_carlo")
+    _save(plot_prebunk(curve, mc_frame), "e8_prebunk")
     return {
         "p_star_rho1": prebunk_threshold(1.0, 0.0),
         "p_star_rho2": prebunk_threshold(2.0, 0.0),
@@ -348,40 +398,38 @@ def _lever_gap(curves: pd.DataFrame) -> float:
 
 def e9() -> dict[str, float]:
     """Cost of a late intervention, and which lever to pull."""
-    beta, factor, n_people = 3.0, 4.0, 5000
+    beta, factor, s0 = 3.0, 4.0, 0.001
     rows = []
     for delta in (0.0, 0.5):
-        params = ModelParams("MT", N=n_people, beta=beta, k=5, delta=delta)
         for label, lever in (
             (rf"$\alpha \times {factor:g}$, $\delta = {delta:g}$", (beta, factor)),
             (rf"$\beta / {factor:g}$, $\delta = {delta:g}$", (beta / factor, 1.0)),
         ):
             for t_c in np.linspace(0.0, 12.0, 49):
-                result = solve_ode(
-                    params, t_max=T_MAX, intervention=Intervention(t_c, *lever)
+                res = solve_ode(
+                    _mt(beta, delta), s0=s0, intervention=Intervention(t_c, *lever)
                 )
                 rows.append(
-                    {
-                        "label": label,
-                        "delta": delta,
-                        "t_c": t_c,
-                        "heard": result.y[2, -1],
-                    }
+                    {"label": label, "delta": delta, "t_c": t_c, "heard": res.r_inf}
                 )
     curves = pd.DataFrame(rows)
-    base = solve_ode(ModelParams("MT", N=n_people, beta=beta, k=5), t_max=T_MAX)
+    base = solve_ode(_mt(beta), s0=s0)
     mc_rows = []
     for t_c in (0.0, 2.0, 4.0, 6.0, 8.0, 10.0):
-        params = ModelParams("MT", N=n_people, beta=beta, k=5)
-        heard = run_many(
-            params, n_runs=30, seed=SEED, intervention=Intervention(t_c, beta, factor)
-        )["heard"]
-        mc_rows.append({"t_c": t_c, "mean": heard.mean(), "sd": heard.std()})
-    mc = pd.DataFrame(mc_rows)
+        mc = _batch(
+            _mt(beta),
+            n_people=5000,
+            k=5,
+            n_runs=30,
+            intervention=Intervention(t_c, beta, factor),
+        )
+        mc_rows.append(
+            {"t_c": t_c, "mean": mc.r_inf.mean(), "sd": mc.r_inf.std(ddof=1)}
+        )
+    mc_frame = pd.DataFrame(mc_rows)
     _write(curves, "e9_curves")
-    _write(mc, "e9_monte_carlo")
-    t_peak = _peak_time(base)
-    _save(plot_intervention(curves, mc, t_peak), "e9_intervention")
+    _write(mc_frame, "e9_monte_carlo")
+    _save(plot_intervention(curves, mc_frame, base.t_peak), "e9_intervention")
 
     def at(delta: float, lever: str, t_c: float) -> float:
         part = curves[
@@ -390,8 +438,8 @@ def e9() -> dict[str, float]:
         return float(part.loc[(part["t_c"] - t_c).abs().idxmin(), "heard"])
 
     return {
-        "heard_no_intervention": float(base.y[2, -1]),
-        "t_peak": t_peak,
+        "heard_no_intervention": base.r_inf,
+        "t_peak": base.t_peak,
         "heard_alpha_tc2": at(0.0, r"$\alpha", 2.0),
         "heard_beta_tc2": at(0.0, r"$\beta", 2.0),
         "heard_alpha_tc2_delta0.5": at(0.5, r"$\alpha", 2.0),
@@ -403,34 +451,24 @@ def e9() -> dict[str, float]:
 SENS_NAMES = ["rho", "alpha", "s0", "d"]
 SENS_BOUNDS = np.array([[0.5, 4.0], [0.5, 2.0], [0.001, 0.05], [0.0, 0.4]])
 SENS_BASE = np.array([2.0, 1.0, 0.01, 0.1])
-SENS_N = 10**6  # population for the ODE; s0 is rounded to k / SENS_N
-
-
-def _quantize_s0(s0: float) -> tuple[int, float]:
-    k = round(s0 * SENS_N)
-    return k, k / SENS_N
 
 
 def _sens_heard(x: np.ndarray) -> np.ndarray:
-    return np.array([final_size(rho, d, _quantize_s0(s0)[1]) for rho, _, s0, d in x])
+    return np.array([final_size(rho, d, s0) for rho, _, s0, d in x])
 
 
 def _sens_s_max(x: np.ndarray) -> np.ndarray:
-    return np.array(
-        [
-            s_max(rho, d, 1 - _quantize_s0(s0)[1], _quantize_s0(s0)[1])
-            for rho, _, s0, d in x
-        ]
-    )
+    return np.array([s_max_from_state(rho, d, 1 - s0, s0) for rho, _, s0, d in x])
 
 
 def _sens_t_peak(x: np.ndarray) -> np.ndarray:
-    out = np.empty(len(x))
-    for row, (rho, alpha, s0, d) in enumerate(x):
-        # alpha only sets the time unit, so solve with alpha = 1 and rescale
-        params = ModelParams("MT", N=SENS_N, beta=rho, k=_quantize_s0(s0)[0], delta=d)
-        out[row] = _peak_time(solve_ode(params, t_max=600.0, n_points=6001)) / alpha
-    return out
+    # alpha only sets the time unit: solve with alpha = 1 and rescale the time
+    return np.array(
+        [
+            solve_ode(_mt(rho, d), s0=s0, n_points=2).t_peak / alpha
+            for rho, alpha, s0, d in x
+        ]
+    )
 
 
 def e10() -> dict[str, float]:
@@ -490,11 +528,8 @@ def run(names: list[str]) -> pd.DataFrame:
         for key, value in EXPERIMENTS[name]().items():
             rows.append({"experiment": name, "name": key, "value": value})
     path = RESULTS / "data" / "key_numbers.csv"
-    old = (
-        pd.read_csv(path)
-        if path.exists()
-        else pd.DataFrame(columns=["experiment", "name", "value"])
-    )
+    columns = ["experiment", "name", "value"]
+    old = pd.read_csv(path) if path.exists() else pd.DataFrame(columns=columns)
     numbers = pd.concat([old[~old["experiment"].isin(chosen)], pd.DataFrame(rows)])
     _write(numbers.sort_values(["experiment", "name"]), "key_numbers")
     return numbers
