@@ -3,7 +3,7 @@
 ![УКУ | Динамічні системи](https://img.shields.io/badge/%D0%A3%D0%9A%D0%A3-%D0%94%D0%B8%D0%BD%D0%B0%D0%BC%D1%96%D1%87%D0%BD%D1%96%20%D1%81%D0%B8%D1%81%D1%82%D0%B5%D0%BC%D0%B8-257de0)
 
 > [!IMPORTANT]
-> Вебзастосунок: <https://rumor-spreading.partum55.me>
+> Демо: <kbd><a href="https://rumor-spreading.partum55.me">rumor-spreading.partum55.me</a></kbd>
 
 ![Чутка розходиться мережею](figures/15_rumor_spread.gif)
 
