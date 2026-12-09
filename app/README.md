@@ -1,4 +1,4 @@
-# Застосунок «Як розходиться чутка»
+# Rumor Spreading Models in Social Networks: вебзастосунок
 
 Статичний сайт. Наш Python-пакет працює прямо в браузері через Pyodide (numpy, scipy, networkx), сервера немає.
 

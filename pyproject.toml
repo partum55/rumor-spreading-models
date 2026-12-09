@@ -1,7 +1,7 @@
 [project]
 name = "rumor-spreading-models"
 version = "0.1.0"
-description = "Mathematical analysis and simulation of rumor spreading models (Daley–Kendall, Maki–Thompson)"
+description = "Rumor Spreading Models in Social Networks: mathematical analysis and simulation of Daley–Kendall and Maki–Thompson models"
 readme = "README.md"
 authors = [
     { name = "Nazar", email = "mykhailyshchuk.pn@ucu.edu.ua" },
