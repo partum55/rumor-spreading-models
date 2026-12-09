@@ -4,7 +4,7 @@
 `analytical_analysis.md` (виведення з доведеннями, розділи 1–11), `computational_experiments.md` (16 рисунків з підписами),
 `relevance.md` (дописано), `literature_review.md`, `references.bib` (27 джерел). Код готовий: 199 тестів, усі рисунки `figures/01`–`16` і
 `results/key_numbers.csv` генерує одна команда `uv run rumor-spreading-models`, вебзастосунок `rumor-spreading.partum55.me`.
-`README.md` переписано (мотивація, результати, запуск, структура); офіційна назва «Rumor Spreading Models in Social Networks» у README, застосунку, `pyproject.toml` і пояснювальній сторінці (застосунок треба передеплоїти); пояснення проєкту з доведеннями опубліковано як артефакт
+`README.md` переписано (мотивація, результати, запуск, структура); офіційна назва «Rumor Spreading Models in Social Networks» у README, `pyproject.toml` і пояснювальній сторінці (застосунок не чіпаємо); пояснення проєкту з доведеннями опубліковано як артефакт
 (https://claude.ai/artifact/DAxNQKJomXU4qAn3BRfTPu). Порожні: слайди. Письмовий звіт вимогами не передбачений (оцінюють доповідь), тож `report/` прибрали.
 
 Головне, що лишилось: перевірити `analytical_analysis.md` командою, слайди.

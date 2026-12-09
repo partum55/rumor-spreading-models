@@ -1,4 +1,4 @@
-# Rumor Spreading Models in Social Networks: дизайн вебзастосунку
+# Застосунок «Як розходиться чутка»: дизайн
 
 ## Навіщо
 
