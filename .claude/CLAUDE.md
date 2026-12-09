@@ -19,7 +19,6 @@ Defense is a 15–20 min talk. Everything we produce should fit into that story.
   `model_specification.md` is the contract for code, `references.bib` holds all sources.
 - `src/rumor_spreading_models/` — `models/`, `simulation/` (ODE, Gillespie, Monte Carlo), `analysis/`, `visualization/`.
 - `tests/` — pytest.
-- `report/main.md` — final report, Markdown (not LaTeX).
 
 ## Commands
 
@@ -31,6 +30,6 @@ uv run ruff check
 
 ## Rules
 
-- Docs and report: `.claude/rules/docs.md`
+- Docs: `.claude/rules/docs.md`
 - Python code and tests: `.claude/rules/python.md`
 - After every change to code or docs, update `.claude/todo.md` in the same step: tick finished items, add new open items and findings, refresh the status line at the top.

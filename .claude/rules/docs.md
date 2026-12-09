@@ -1,11 +1,10 @@
 ---
 paths:
   - "research/**"
-  - "report/**"
   - "**/*.md"
 ---
 
-# Docs and report
+# Docs
 
 ## Language and tone
 

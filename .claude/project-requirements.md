@@ -25,4 +25,4 @@ metadata:
 - Relevance & applications ("why is this needed at all") — 0.2 (max 3 pts)
 
 **Why:** Requirements are strict — user said compliance with them is very important.
-**How to apply:** Every deliverable (code, report, slides) must serve these criteria: prioritize rigorous math (derivations, mean-field ODEs, thresholds, sensitivity analysis), cover all keywords, keep visuals clear, include a real-world motivation/applications section, and fit the talk into 15–20 min.
+**How to apply:** Every deliverable (code, research docs, slides; no written report is required) must serve these criteria: prioritize rigorous math (derivations, mean-field ODEs, thresholds, sensitivity analysis), cover all keywords, keep visuals clear, include a real-world motivation/applications section, and fit the talk into 15–20 min.
