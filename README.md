@@ -1,6 +1,6 @@
 # Rumor Spreading Models in Social Networks
 
-Командний проєкт «Rumor Spreading Models in Social Networks» з курсу динамічних систем, УКУ. Аналізуємо математично і перевіряємо симуляціями, як чутка розходиться серед людей і коли її ще можна зупинити.
+![УКУ | Динамічні системи](https://img.shields.io/badge/%D0%A3%D0%9A%D0%A3-%D0%94%D0%B8%D0%BD%D0%B0%D0%BC%D1%96%D1%87%D0%BD%D1%96%20%D1%81%D0%B8%D1%81%D1%82%D0%B5%D0%BC%D0%B8-257de0)
 
 > [!IMPORTANT]
 > Вебзастосунок: <https://rumor-spreading.partum55.me>
