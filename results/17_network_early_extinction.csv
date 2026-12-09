@@ -1,0 +1,10 @@
+graph,n_people,early
+er,500,0.0175
+small_world,500,0.1225
+ba,500,0.0275
+er,1000,0.0225
+small_world,1000,0.12
+ba,1000,0.035
+er,2000,0.0125
+small_world,2000,0.13
+ba,2000,0.025

@@ -34,6 +34,8 @@ from rumor_spreading_models.simulation.monte_carlo import (
     run_monte_carlo,
 )
 from rumor_spreading_models.simulation.network import (
+    IGNORANT,
+    replay,
     simulate_network,
     simulate_network_events,
 )
@@ -305,6 +307,69 @@ def network_rho_sweep() -> dict[str, float]:
         f"mean_{keys[name]}_rho{rho:g}": float(m)
         for name, means in graph_means.items()
         for rho, m in zip(mc_rho, means, strict=True)
+    }
+
+
+def network_early_extinction() -> dict[str, float]:
+    """Early extinction on graphs does not fade with N (analytical_analysis.md, 10)."""
+    n_runs, rows = 400, []
+    for n_people in (500, 1_000, 2_000):
+        graphs = {
+            "er": nx.erdos_renyi_graph(n_people, 10 / (n_people - 1), seed=SEED),
+            "small_world": nx.watts_strogatz_graph(n_people, 10, 0.1, seed=SEED),
+            "ba": nx.barabasi_albert_graph(n_people, 5, seed=SEED),
+        }
+        for name, g in graphs.items():
+            r_inf = np.array(
+                [simulate_network(_mt(1.0), g, seed=s).r_inf for s in range(n_runs)]
+            )
+            rows.append(
+                {"graph": name, "n_people": n_people, "early": np.mean(r_inf < 0.1)}
+            )
+    table = pd.DataFrame(rows)
+    _write(table, "17_network_early_extinction")
+    return {
+        f"early_{row.graph}_N{row.n_people}": float(row.early)
+        for row in table.itertuples()
+    }
+
+
+def ba_gap() -> dict[str, float]:
+    """Who stays ignorant on BA at rho = 5, where the gap to mean-field remains."""
+    n_runs = 30
+    g = nx.barabasi_albert_graph(1_000, 5, seed=SEED)  # the graph of figure 16
+    degree = np.array([d for _, d in sorted(g.degree())])
+    # chance that one call of a random neighbour picks this node, averaged
+    nb_inv_degree = np.array([np.mean([1 / degree[u] for u in g[v]]) for v in g])
+    r_inf, missed = [], []  # missed: (n_major_runs, n_people)
+    for s in range(n_runs):
+        run = simulate_network_events(_mt(5.0), g, seed=s)
+        r_inf.append(run.result.r_inf)
+        if run.result.r_inf >= 0.1:
+            missed.append(replay(run.initial_state, run.events) == IGNORANT)
+    r_inf, missed = np.array(r_inf), np.array(missed).mean(axis=0)
+    leaves = degree == degree.min()
+    hub_nb = leaves & (nb_inv_degree <= np.quantile(nb_inv_degree[leaves], 0.25))
+    small_nb = leaves & (nb_inv_degree >= np.quantile(nb_inv_degree[leaves], 0.75))
+    _write(
+        pd.DataFrame(
+            {"degree": degree, "nb_inv_degree": nb_inv_degree, "missed": missed}
+        ),
+        "18_ba_gap_by_node",
+    )
+    return {
+        "mean_all": float(r_inf.mean()),
+        "mean_major": float(r_inf[r_inf >= 0.1].mean()),
+        "n_early": float(np.sum(r_inf < 0.1)),
+        "share_min_degree": float(leaves.mean()),
+        "missed_min_degree": float(missed[leaves].mean()),
+        "missed_degree_over_20": float(missed[degree > 20].mean()),
+        "missed_share_degree_le_7": float(missed[degree <= 7].sum() / missed.sum()),
+        "missed_min_degree_hub_neighbours": float(missed[hub_nb].mean()),
+        "missed_min_degree_small_neighbours": float(missed[small_nb].mean()),
+        "corr_missed_nb_inv_degree": float(
+            np.corrcoef(missed[leaves], nb_inv_degree[leaves])[0, 1]
+        ),
     }
 
 
@@ -618,6 +683,8 @@ EXPERIMENTS = {
         spread_by_n,
         network_final_sizes,
         network_rho_sweep,
+        network_early_extinction,
+        ba_gap,
         kurtz,
         early_extinction,
         forgetting,
