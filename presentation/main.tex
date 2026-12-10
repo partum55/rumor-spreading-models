@@ -1,0 +1,445 @@
+% Build: latexmk -xelatex main.tex
+% Theory part follows theory/talk.md block by block.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{fontspec}
+\setsansfont{Helvetica Neue} % macOS system font, has Cyrillic
+\usefonttheme{professionalfonts}
+\usepackage{amsmath,booktabs,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\graphicspath{{../figures/}}
+
+% ---------- Style: standard Beamer theme, colours of the three groups from our figures ----------
+\usetheme{Madrid}
+\definecolor{cI}{HTML}{257DE0}
+\definecolor{cS}{HTML}{F47230}
+\definecolor{cR}{HTML}{00B894}
+\definecolor{mute}{HTML}{5C5F66}
+\definecolor{primary}{HTML}{7F1716}
+\usecolortheme[named=primary]{structure}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{blocks}[rounded][shadow=false]
+\setbeamertemplate{items}[circle]
+\setbeamertemplate{footline}{\hfill\usebeamercolor[fg]{structure}\scriptsize\insertframenumber\,/\,\inserttotalframenumber\hspace*{1em}\vspace*{0.5em}}
+\newcommand{\I}{{\color{cI}\mathbf{I}}}
+\newcommand{\Sp}{{\color{cS}\mathbf{S}}}
+\newcommand{\R}{{\color{cR}\mathbf{R}}}
+\newcommand{\say}[1]{\vfill{\color{mute}\small\itshape #1}}
+\newcommand{\means}[1]{\par{\small\color{cR}\textbf{Тобто:} #1}\par}
+\newcommand{\src}[1]{{\color{mute}\scriptsize #1}}
+
+\title[Rumor Spreading Models]{Rumor Spreading Models in Social Networks}
+\subtitle{Моделі Daley--Kendall і Maki--Thompson: аналіз і симуляція}
+\author[Огінська, Михайлищук, Довгай]{Марина Огінська \and Назар Михайлищук \and Руслан Довгай}
+\institute[УКУ]{УКУ, Динамічні системи}
+\date{2026}
+
+\begin{document}
+
+% =====================================================================
+% Вступ і мотивація
+% =====================================================================
+
+{% title slide: full fill with the primary colour
+\setbeamercolor{background canvas}{bg=primary}
+\begin{frame}[plain]
+  \color{white}
+  \hspace*{2.5em}\begin{minipage}{0.8\textwidth}\raggedright
+  \vspace*{2em}
+  {\Huge\bfseries\inserttitle\par}
+  \vspace{0.6em}
+  {\large\insertsubtitle\par}
+  \vspace{2.5em}
+  Марина Огінська \quad Назар Михайлищук \quad Руслан Довгай\par
+  \vspace{0.3em}
+  {\small УКУ, Динамічні системи, \insertdate\par}
+  \end{minipage}
+\end{frame}
+}
+
+\begin{frame}{Чутки поширюються швидше за правду}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}
+        \item Хибні новини ретвітять на \textbf{70\%} частіше за правдиві. Різницю дають люди, а не боти.
+          \src{Vosoughi, Roy, Aral, Science 2018: $\approx$126 тис.\ каскадів у Twitter}
+        \item Банк SVB (2023): перший банківський ран, підсилений Twitter. За кілька днів вивели $\approx$\$142 млрд.
+          \src{WSJ, Guardian, FDIC}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{itemize}
+        \item Community Notes на X знижують поширення поста на \textbf{61.2\%}, але для всієї системи лише на \textbf{14.9\%}: нотатки з'являються запізно.
+          \src{Nature Communications 2026: 237 тис.\ каскадів}
+        \item ВООЗ і DHS кажуть, що робити з інфодемією, але не кажуть, скільки це дасть.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \say{Платформи знають, які заходи є. Бракує кількісної відповіді: скільки людей дізнається і коли вже пізно.}
+\end{frame}
+
+\begin{frame}{Що ми хочемо знати}
+  \begin{block}{Практичні питання}
+    \begin{itemize}
+      \item Скільки людей зрештою дізнаються чутку?
+      \item Чи може слабка чутка згаснути сама?
+      \item Від чого це залежить і коли втручатися?
+    \end{itemize}
+  \end{block}
+  \vspace{0.6em}
+  \begin{tabular}{lll}
+    \toprule
+    & Математичне питання & Блок \\
+    \midrule
+    (П1) & Чи є поріг, після якого чутка спалахує & поріг \\
+    (П2) & Пік $S_{\max}$: найбільша частка тих, хто розповідає & пік \\
+    (П3) & Фінальний розмір: частка тих, хто дізнається & фінал \\
+    (П4) & Як відповіді залежать від параметрів & чутливість \\
+    (П5) & Коли рівняння описують реальний випадковий процес & випадковість \\
+    (П6) & Що змінює мережа знайомств & мережі \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% =====================================================================
+% Теорія (theory/talk.md)
+% =====================================================================
+
+\begin{frame}{Компартментна модель}
+  \begin{block}{Означення}
+    Населення ділимо на скінченну кількість груп (компартментів) за станом. Динаміка складається лише з переходів між групами.
+  \end{block}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \small
+      \begin{enumerate}
+        \item Кожна людина рівно в одній групі.
+        \item Люди в групі однакові: стан = вектор розмірів груп.
+        \item Переходи за правилами з відомими інтенсивностями.
+        \item Сума груп стала; зміна групи = вхід $-$ вихід.
+      \end{enumerate}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \small
+      SIR (епідемії):
+      $$u \xrightarrow{\ \beta u w\ } w \xrightarrow{\ \gamma w\ } \text{одужалі}$$
+      ISS (чутки):
+      $$\I \xrightarrow{\ \beta I S\ } \Sp \xrightarrow{\ \alpha S(S+R)\ } \R$$
+    \end{column}
+  \end{columns}
+  \say{Хворий одужує сам. Поширювач замовкає лише після розмови з тим, хто вже знає.}
+\end{frame}
+
+\begin{frame}{Модель ISS}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \footnotesize
+      $N$ людей, $N$ стале. Кожен в одному стані:\par\smallskip
+      \begin{tabular}{lll}
+        \toprule
+        Стан & Хто це & Частка \\
+        \midrule
+        $\I$, ignorant & ще не чув & $I = n_I/N$ \\
+        $\Sp$, spreader & розповідає & $S = n_S/N$ \\
+        $\R$, stifler & знає, мовчить & $R = n_R/N$ \\
+        \bottomrule
+      \end{tabular}\par\smallskip
+      $I + S + R = 1$.\par\smallskip
+      $\beta > 0$: швидкість передачі, $\alpha > 0$: швидкість затухання ($1/\text{час}$).\par\smallskip
+      Старт: один поширювач, $s_0 = 1/N$, $r_0 = 0$.
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \footnotesize $S \to X$: «S дзвонить X», $\Delta = (\Delta n_I, \Delta n_S, \Delta n_R)$\par\smallskip
+      \begin{tabular}{lll}
+        \toprule
+        & Maki--Thompson & Daley--Kendall \\
+        \midrule
+        $S \to I$ & $S{+}I \to S{+}S$ & $S{+}I \to S{+}S$ \\
+                  & $(-1,+1,0)$ & $(-1,+1,0)$ \\
+        $S \to S$ & $S{+}S \to R{+}S$ & $S{+}S \to R{+}R$ \\
+                  & $(0,-1,+1)$ & $(0,-2,+2)$ \\
+        $S \to R$ & $S{+}R \to R{+}R$ & $S{+}R \to R{+}R$ \\
+                  & $(0,-1,+1)$ & $(0,-1,+1)$ \\
+        \bottomrule
+      \end{tabular}\par\smallskip
+      Припущення: усі говорять з усіма (homogeneous mixing), $N$ велике.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Від розмов до рівнянь: mean-field}
+  \small
+  Поширювач дзвонить конкретній людині $I$ з інтенсивністю $\beta/N$, людині $S$ чи $R$ з інтенсивністю $\alpha/N$:
+  \begin{center}
+  \begin{tabular}{lccc}
+    \toprule
+    Розмова (MT) & Інтенсивність & $\Delta n_I$ & $\Delta n_S$ \\
+    \midrule
+    $S$ дзвонить $I$ & $\frac{\beta}{N} n_S n_I$ & $-1$ & $+1$ \\
+    $S$ дзвонить $S$ або $R$ & $\frac{\alpha}{N} n_S (n_S + n_R)$ & $0$ & $-1$ \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \begin{block}{Означення (mean-field)}
+    $\mathbb E[n_S n_I] \approx \mathbb E[n_S]\,\mathbb E[n_I]$: кожен бачить середній стан усього населення.
+  \end{block}
+  Ділимо на $N\,dt$:
+  \begin{equation*}\dot I = -\beta I S,\qquad \dot S = \beta I S - \alpha S(S+R),\qquad \dot R = \alpha S(S+R) \tag{MT}\end{equation*}
+\end{frame}
+
+\begin{frame}{Daley--Kendall = Maki--Thompson удвічі швидше}
+  \begin{equation*}\dot I = -2\beta I S,\qquad \dot S = 2\big[\beta I S - \alpha S(S+R)\big],\qquad \dot R = 2\alpha S(S+R) \tag{DK}\end{equation*}
+  \begin{alertblock}{}
+    Якщо $x(t)$ розв'язує (MT), то $y(t) = x(2t)$ розв'язує (DK) з тим самим стартом.
+  \end{alertblock}
+  {\small Ідея: права частина (DK) удвічі більша, а $\dot y(t) = 2\dot x(2t)$.}
+  \begin{alertblock}{Коректність}
+    Розв'язок (MT) існує для всіх $t \ge 0$, єдиний, $I + S + R = 1$, усі частки в $[0,1]$.
+  \end{alertblock}
+  {\small Ідея: сума рівнянь $= 0$; $I(t) = I_0 e^{-\beta\int S}$ і $S(t) = s_0 e^{\int(\dots)}$ додатні.}
+  \means{частки не виходять за $[0,1]$, і історія чутки визначена однозначно.}
+  \say{Пік і фінальний розмір у DK і MT однакові. Далі все для MT.}
+\end{frame}
+
+\begin{frame}{Один параметр $\rho$ і перший інтеграл}
+  $R = 1 - I - S$, \ $\tau = \alpha t$, \ $\rho = \beta/\alpha$ (сила чутки):
+  \begin{equation*}I' = -\rho I S,\qquad S' = S\big((1+\rho) I - 1\big) \tag{1}\end{equation*}
+  $S$ росте, поки $I > I_p = \frac{1}{1+\rho}$, і спадає після.
+  \begin{alertblock}{Перший інтеграл}
+    $$H(I,S) = S + h(I),\qquad h(I) = \Big(1+\frac1\rho\Big)I - \frac1\rho\ln I$$
+    стала вздовж розв'язків (1). Траєкторія: $S = H_0 - h(I)$.
+  \end{alertblock}
+  {\small Ідея: $dS/dI = S'/I'$ залежить лише від $I$. Властивості: $h'' > 0$, мінімум в $I_p$, $h \to +\infty$ при $I \to 0$.}
+  \say{Систему не треба розв'язувати в часі: пік і фінал виходять з однієї кривої.}
+\end{frame}
+
+\begin{frame}{Як виглядає розв'язок}
+  \centering
+  \includegraphics[height=0.62\textheight]{01_ode_time_series.png}\par
+  {\small\color{mute}Частки $I$, $S$, $R$ у часі $\tau$ при $\rho = 0.5,\ 1,\ 3$.}
+  \means{$S$ піднімається і падає до нуля, а $I$ зупиняється вище нуля: частина людей не почує ніколи.}
+\end{frame}
+
+\begin{frame}{Рівноваги і стійкість}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \small
+      Рівноваги: відрізок $E = \{(I^*, 0)\}$, чутка згасла.\par\medskip
+      \begin{alertblock}{}
+        $(I^*, 0)$ стійка при $I^* \le I_p$ і нестійка при $I^* > I_p$. Асимптотично стійких немає.
+      \end{alertblock}
+      Якобіан має $\lambda = 0$, лінеаризація не працює. Стійкість читаємо з кривих $H = \text{const}$.
+      \means{якщо незнайомих лишилось мало, новий поширювач хвилю не запустить; якщо багато, запустить.}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \includegraphics[height=0.6\textheight]{02_phase_portrait.png}\par
+      {\scriptsize\color{mute}$\rho = 1$. Траєкторії = лінії рівня $H$. Товста лінія: стійкі рівноваги.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Порогу немає (П1)}
+  \begin{alertblock}{}
+    При класичному старті $S$ спочатку росте $\iff s_0 < \frac{\rho}{1+\rho}$. Для одного поширювача ($s_0 \to 0$) це правда при \textbf{будь-якому} $\rho > 0$.
+  \end{alertblock}
+  {\small Ідея: $S'(0) = s_0\big((1+\rho)(1-s_0) - 1\big)$.}\par\bigskip
+  \begin{tabular}{lll}
+    \toprule
+    & SIR & ISS \\
+    \midrule
+    Вихід з активної групи & $\gamma w$, сам & $\alpha S(S+R)$, лише після зустрічі \\
+    Спалах & лише при $\beta/\gamma > 1$ & завжди \\
+    \bottomrule
+  \end{tabular}
+  \say{На старті майже ніхто не знає чутку, тому поширювачам нема від кого замовкнути.}
+\end{frame}
+
+\begin{frame}{Пік і фінальний розмір (П2, П3)}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \small
+      \begin{alertblock}{Пік}
+        $$S_{\max} = 1 - \frac{\ln(1+\rho)}{\rho}$$
+      \end{alertblock}
+      \begin{alertblock}{Фінальний розмір}
+        $R_\infty$: єдиний корінь на $(0,1)$
+        $$R_\infty = 1 - e^{-(1+\rho)R_\infty}$$
+        Явно: $R_\infty = 1 + \frac{W_0(-(1+\rho)e^{-(1+\rho)})}{1+\rho}$
+      \end{alertblock}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \includegraphics[width=\linewidth]{03_rho_sweep.png}\par
+      {\scriptsize\color{mute}Ліворуч $R_\infty$: формула і Gillespie. Праворуч $S_{\max}$.}\par\medskip
+      \centering\small
+      \begin{tabular}{lccc}
+        \toprule
+        $\rho$ & 0.5 & 1 & 3 \\
+        \midrule
+        $S_{\max}$ & 0.189 & 0.307 & 0.538 \\
+        $R_\infty$ & 0.583 & 0.797 & 0.980 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+  \say{Навіть без протидії при $\rho = 1$ чутку так і не почують 20.3\% людей.}
+\end{frame}
+
+\begin{frame}{Чутливість (П4)}
+  \begin{itemize}
+    \item $S_{\max}$ і $R_\infty$ залежать \textbf{лише від} $\rho = \beta/\alpha$. Помножили $\beta$ і $\alpha$ на одне число: результат той самий (різниця $\le 1.1\cdot10^{-13}$).
+  \end{itemize}
+  \begin{alertblock}{}
+    $$\frac{dR_\infty}{d\rho} = \frac{R_\infty(1-R_\infty)}{1 - (1+\rho)(1-R_\infty)} > 0,\qquad \frac{dS_{\max}}{d\rho} > 0$$
+  \end{alertblock}
+  {\small Ідея: теорема про неявну функцію; знаменник $> 0$, бо $I_\infty < I_p$.}\par\medskip
+  \begin{columns}[c]
+    \begin{column}{0.5\textwidth}
+      \small Еластичність $\varepsilon = \frac{\rho}{R_\infty}\frac{dR_\infty}{d\rho}$: на скільки \% зміниться $R_\infty$, якщо $\rho$ зміниться на 1\%.\par\smallskip
+      \begin{tabular}{lcccc}
+        \toprule
+        $\rho$ & 0.5 & 1 & 2 & 5 \\
+        \midrule
+        $\varepsilon$ & 0.557 & 0.342 & 0.145 & 0.013 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \includegraphics[height=0.33\textheight]{04_elasticity.png}
+    \end{column}
+  \end{columns}
+  \say{Слабку чутку гальмують малі зміни, сильну лише великі.}
+\end{frame}
+
+\begin{frame}{Рівняння проти випадкового процесу (П5)}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \small
+      Насправді $(n_I, n_S, n_R)$ змінюється стрибками (марківський ланцюг). Симулюємо точно алгоритмом Gillespie.
+      \begin{alertblock}{Теорема (Kurtz, 1970)}
+        При $N \to \infty$ частки збігаються до розв'язку (MT), відхилення $\sim 1/\sqrt N$.
+      \end{alertblock}
+      Один поширювач: Sudbury (1985) для MT, Pittel (1990) для DK.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \includegraphics[height=0.36\textheight]{05_mc_vs_ode.png}\par
+      {\scriptsize\color{mute}40 запусків Gillespie, середнє і ODE ($\rho = 1$, $N = 5000$).}\par\smallskip
+      \includegraphics[height=0.3\textheight]{09_kurtz.png}\par
+      {\scriptsize\color{mute}Відхилення від ODE: нахил $-0.506$, тобто $N^{-1/2}$.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Мережі: heterogeneous mean-field (П6)}
+  \small
+  Граф знайомств: степінь $k$ = кількість сусідів, $P(k)$ = частка людей зі степенем $k$, $\langle k\rangle = \sum_k kP(k)$. Поширювач дзвонить лише випадковому сусіду.
+  \begin{block}{Означення}
+    Mean-field окремо для кожного степеня: $i_k, s_k, r_k$ = частки серед людей з $k$ сусідами. Сусід має степінь $k'$ з імовірністю $k'P(k')/\langle k\rangle$; $\Theta_S, \Theta_R$ = ймовірність, що сусід є $S$, $R$.
+  \end{block}
+  \begin{equation*}
+    \dot i_k = -\frac{\beta k}{\langle k\rangle}\, i_k S,\qquad
+    \dot s_k = \frac{\beta k}{\langle k\rangle}\, i_k S - \alpha s_k(\Theta_S+\Theta_R),\qquad
+    \dot r_k = \alpha s_k(\Theta_S+\Theta_R) \tag{3}
+  \end{equation*}
+  Ідея: необізнаний з $k$ сусідами чує з інтенсивністю $k\sum_{k'}\frac{k'P(k')}{\langle k\rangle}s_{k'}\frac{\beta}{k'} = \frac{\beta k}{\langle k\rangle}S$.
+  \begin{alertblock}{Регулярний граф}
+    Якщо в усіх однаковий степінь, то $k = \langle k\rangle$, $\Theta_S = S$, $\Theta_R = R$, і (3) збігається з (MT).
+  \end{alertblock}
+  \means{розкид кількості знайомих сам не пояснює розрив; винні кореляції: хто розповів поширювачу, той його сусід і вже знає.}
+\end{frame}
+
+\begin{frame}{Мережі: хто не почує і раннє згасання}
+  \small
+  \begin{alertblock}{Хто не почує}
+    Серед людей з $k$ сусідами (при $i_k(0) \approx 1$):
+    $$i_{k,\infty} = e^{-ck},\qquad c = \frac{\beta}{\langle k\rangle}\int_0^\infty S\,dt.$$
+  \end{alertblock}
+  {\small Ідея: рівняння для $i_k$ лінійне, $i_k(t) = i_k(0)\exp\big(-\frac{\beta k}{\langle k\rangle}\int_0^t S\big)$.}
+  \means{хаби дізнаються майже напевно, чутка оминає людей з малою кількістю зв'язків (BA, $\rho = 5$: серед людей з 5 сусідами не почули 15.3\%).}
+  \medskip
+  \begin{alertblock}{Раннє згасання}
+    Після першої передачі двоє поширювачів знають одне одного. Поширювач замовкає, нікому не розповівши, з імовірністю $q = \frac{1}{1+\rho(k-1)}$; чутка згасає з імовірністю $\sim q^2$, без $N$.
+  \end{alertblock}
+  \means{на мережі чутка може згаснути біля джерела, і більша мережа не рятує: ER 1--2\%, BA 2.5--3.5\%, малий світ 12--13\% ($N = 500$--2000).}
+\end{frame}
+
+\begin{frame}{Мережі: що дають симуляції}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \includegraphics[width=\linewidth]{08_network_final_sizes.png}\par
+      {\scriptsize\color{mute}$\rho = 1$, $N = 1000$: без мережі 80.1\%, ER 67.1\%, малий світ 56.7\%, BA 49.1\%.}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \includegraphics[width=\linewidth]{16_network_rho_sweep.png}\par
+      {\scriptsize\color{mute}Частка, що дізналась, від $\rho$. При $\rho = 0.5$ на малому світі 3.9\% проти 58\%.}
+    \end{column}
+  \end{columns}
+  \say{Mean-field дає верхню оцінку: у соцмережі чутка охоплює помітно менше, найбільше розрив для слабкої чутки.}
+\end{frame}
+
+% =====================================================================
+% Демо
+% =====================================================================
+
+\begin{frame}{Демо}
+  \centering
+  \vfill
+  {\Large\href{https://rumor-spreading.partum55.me}{\color{cI}rumor-spreading.partum55.me}}\par
+  \vspace{1.5em}
+  \begin{minipage}{0.7\textwidth}
+    \begin{itemize}
+      \item Змінюємо $\rho$: як ростуть пік і фінальний розмір.
+      \item Випадкові запуски проти рівнянь при різних $N$.
+      \item Та сама чутка на різних мережах.
+    \end{itemize}
+  \end{minipage}
+  \vfill
+  \src{Python у браузері (Pyodide), той самий код, що дав усі числа в доповіді.}
+\end{frame}
+
+% =====================================================================
+% Висновки
+% =====================================================================
+
+\begin{frame}{Висновки}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{Математика}
+      \begin{itemize}\small
+        \item DK і MT мають ті самі рівняння з точністю до часу $t \mapsto 2t$.
+        \item Перший інтеграл $H$ дає траєкторії, пік і фінал явно.
+        \item Рівноваги негіперболічні, стійкість доведено через $H$.
+        \item Порогу немає, на відміну від SIR.
+        \item Усе залежить лише від $\rho$; $R_\infty$ і $S_{\max}$ ростуть з $\rho$.
+        \item Mean-field точний при $N \to \infty$ (Kurtz).
+        \item На мережі: на регулярному графі те саме, що (MT); не почують $e^{-ck}$; раннє згасання $\sim q^2$.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Що це означає на практиці}
+      \begin{itemize}\small
+        \item Будь-яка чутка спочатку росте: чекати, що згасне сама, не можна.
+        \item Але всіх вона не охопить: при $\rho = 1$ не почують 20\%.
+        \item Знижувати $\rho$ ефективно, поки чутка слабка ($\varepsilon = 0.56$ проти $0.01$).
+        \item Реальна мережа стримує чутку: mean-field є песимістичною оцінкою ризику.
+        \item Хаби дізнаються першими, їх варто попереджати насамперед.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Дякуємо! Питання?}
+  \vfill
+  \small
+  \textbf{Головні джерела}\par\smallskip
+  \begin{itemize}\footnotesize
+    \item Daley, Kendall. Epidemics and Rumours. \emph{Nature}, 1964; Stochastic Rumours. \emph{IMA J.\ Appl.\ Math.}, 1965.
+    \item Maki, Thompson. \emph{Mathematical Models and Applications}. Prentice-Hall, 1973.
+    \item Kurtz. Solutions of ODEs as Limits of Pure Jump Markov Processes. \emph{J.\ Appl.\ Prob.}, 1970.
+    \item Sudbury. The Proportion of the Population Never Hearing a Rumour. \emph{J.\ Appl.\ Prob.}, 1985.
+    \item Moreno, Nekovee, Pacheco. Dynamics of Rumor Spreading in Complex Networks. \emph{Phys.\ Rev.\ E}, 2004.
+    \item Vosoughi, Roy, Aral. The Spread of True and False News Online. \emph{Science}, 2018.
+  \end{itemize}
+  \vfill
+  {\color{mute}Код і доведення: github.com/partum55/rumor-spreading-models}
+\end{frame}
+
+\end{document}

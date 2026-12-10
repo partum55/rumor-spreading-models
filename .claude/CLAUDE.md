@@ -17,9 +17,11 @@ Defense is a 15–20 min talk. Everything we produce should fit into that story.
 
 - `research/` — math docs in Ukrainian. `mathematical_foundation.md` is the source of truth for notation,
   `model_specification.md` is the contract for code, `references.bib` holds all sources.
-- `theory/theory.md` — clean full write-up of the core math for the defense (model through mean-field), every step spelled out.
+- `theory/theory.md` — clean full write-up of the core math for the defense (model through mean-field and networks), every step spelled out.
+- `theory/talk.md` — plan of the 12-min theory part of the talk: definitions, statements, one-line proof ideas, what to say.
 - `src/rumor_spreading_models/` — `models/`, `simulation/` (ODE, Gillespie, Monte Carlo), `analysis/`, `visualization/`.
 - `tests/` — pytest.
+- `presentation/` — Beamer slides (`main.tex`, build: `latexmk -xelatex main.tex`), figures come from `../figures/`.
 
 ## Commands
 

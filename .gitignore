@@ -234,3 +234,7 @@ app/py/
 .dev.vars*
 !.dev.vars.example
 !.env.example
+
+# LaTeX build files
+presentation/*
+!presentation/*.tex
