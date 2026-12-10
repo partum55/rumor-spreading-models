@@ -1,0 +1,139 @@
+% Beamer theme "cream": warm cream background, brown titles, small tracked section label.
+% Layout and palette are taken from the reference deck (16:9). Compile with XeLaTeX.
+\ProvidesPackage{beamerthemecream}
+\usefonttheme{professionalfonts} % beamer must not touch the math fonts: unicode-math sets them below
+\RequirePackage{fontspec}
+\RequirePackage{unicode-math}
+\RequirePackage{tikz}
+\RequirePackage{booktabs}
+\RequirePackage{qrcode}
+\RequirePackage{appendixnumberbeamer} % appendix frames do not count in the progress bar
+
+% ---------- palette (sampled from the reference PDF) ----------
+\definecolor{cream}{HTML}{FAF7F0}
+\definecolor{ink}{HTML}{483326}     % titles
+\definecolor{body}{HTML}{1F1B18}    % body text
+\definecolor{tan}{HTML}{8C7753}     % labels, subheads, accents
+\definecolor{sand}{HTML}{D1C8BA}
+\definecolor{todo}{HTML}{B4452E}    % placeholders, must be impossible to miss
+
+% ---------- fonts ----------
+% Text: Inter (SemiBold as bold), else DejaVu Sans. Both have Cyrillic; the reference deck's Open Sauce One is Latin-only.
+\IfFontExistsTF{Inter SemiBold}{\setmainfont{Inter}[BoldFont={Inter SemiBold}]}{%
+  \IfFontExistsTF{Inter}{\setmainfont{Inter}}{\setmainfont{DejaVu Sans}}}
+\let\sfdefault\rmdefault % beamer uses the sans family; make it the same font
+\renewcommand{\familydefault}{\rmdefault}
+% Math: one complete math font, so letters, digits and operators all match. Bold math: \symbf{x}.
+\setmathfont{Latin Modern Math}[Scale=MatchLowercase] % match the x-height of the text font
+\setlength{\jot}{7pt} % extra space between lines of aligned equations
+
+% ---------- colors ----------
+\setbeamercolor{background canvas}{bg=cream}
+\setbeamercolor{normal text}{fg=body}
+\setbeamercolor{structure}{fg=tan}
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamercolor{itemize item}{fg=body}
+\setbeamercolor{itemize subitem}{fg=body}
+\setbeamercolor{block title}{fg=tan,bg=sand!35}
+\setbeamercolor{block body}{fg=body,bg=sand!35}
+\setbeamercolor{url}{fg=tan}
+\setbeamercolor{proof begin}{fg=tan}
+
+% ---------- elements ----------
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{blocks}[default]
+\setbeamerfont{block title}{size=\small}
+\newif\ifcompacttitle
+% compact text for theorems and proofs: slides are short, so smaller type and tighter display math
+\newcommand{\tightdisplays}{\abovedisplayskip=1pt\belowdisplayskip=1pt\abovedisplayshortskip=0pt\belowdisplayshortskip=0pt\upshape} % must come after the size command, which resets the skips
+\newcommand{\compact}{\small\tightdisplays}
+\setbeamertemplate{proof begin}{\par\vskip 1mm\begin{beamercolorbox}[wd=\textwidth,sep=1ex]{block body}\footnotesize\tightdisplays{\color{tan}\insertproofname}\ }
+\setbeamertemplate{proof end}{\end{beamercolorbox}}
+% theorems: upright body (beamer's default is italic), titles in Ukrainian (translator has no Ukrainian theorem dictionary)
+\setbeamertemplate{theorem begin}{%
+  \begin{\inserttheoremblockenv}{\inserttheoremheadfont\inserttheoremname
+    \ifx\inserttheoremaddition\@empty\else\ (\inserttheoremaddition)\fi}\ifcompacttitle\footnotesize\tightdisplays\else\compact\fi}
+\deftranslation[to=Ukrainian]{Theorem}{Теорема}
+\deftranslation[to=Ukrainian]{Lemma}{Лема}
+\deftranslation[to=Ukrainian]{Corollary}{Наслідок}
+\deftranslation[to=Ukrainian]{Definition}{Означення}
+\deftranslation[to=Ukrainian]{Example}{Приклад}
+\uselanguage{Ukrainian}\languagepath{Ukrainian}
+\setbeamertemplate{qed symbol}{\textcolor{tan}{\small$\blacksquare$}}
+\setbeamertemplate{itemize item}[circle]
+\setbeamertemplate{itemize subitem}[circle]
+\setbeamersize{text margin left=10mm,text margin right=10mm}
+\renewcommand{\arraystretch}{1.35} % table rows
+
+% text styles
+\newcommand{\creamupper}[1]{\expandafter\MakeUppercase\expandafter{#1}}
+\newcommand{\kickerstyle}{\fontsize{7}{8}\selectfont\bfseries\addfontfeature{LetterSpace=12}\color{tan}}
+\newcommand{\titlestyle}{\fontsize{20}{24}\selectfont\addfontfeature{LetterSpace=-1.5}\color{ink}}
+\newcommand{\bigstyle}{\fontsize{46}{48}\selectfont\addfontfeature{LetterSpace=-2}\color{ink}}
+
+% line break that is also legal inside \title and \author (hyperref puts them into PDF metadata)
+\newcommand{\nl}{\texorpdfstring{\\}{ }}
+
+% top line: section label on the left, short institute (team/course) on the right; then the frame title.
+% \compacttitletrue (used for backup slides) makes the header about 10 mm shorter for dense proofs.
+\setbeamertemplate{frametitle}{%
+  \ifcompacttitle
+    \vskip 4mm
+    {\kickerstyle\creamupper{\insertsection}\hfill\creamupper{\insertshortinstitute}\par}
+    \vskip 3mm
+    {\fontsize{16}{19}\selectfont\addfontfeature{LetterSpace=-1}\color{ink}\insertframetitle\par}
+    \vskip 2mm
+  \else
+    \vskip 6mm
+    {\kickerstyle\creamupper{\insertsection}\hfill\creamupper{\insertshortinstitute}\par}
+    \vskip 5mm
+    {\titlestyle\insertframetitle\par}
+    \vskip 4mm
+  \fi}
+
+% bottom: page number (right) and a thin progress bar across the page
+\setbeamertemplate{headline}{}
+\setbeamertemplate{footline}{%
+  \leavevmode\vbox{%
+    \hbox to \paperwidth{\hfill{\fontsize{6}{7}\selectfont\color{ink}\insertframenumber}\hskip 10mm}%
+    \vskip 3mm
+    \ifnum\insertframenumber>\inserttotalframenumber \dimen0=\paperwidth
+    \else \dimen0=\dimexpr\paperwidth*\insertframenumber/\inserttotalframenumber\relax\fi
+    \hbox to \paperwidth{\color{tan}\vrule height 1.2pt depth 0pt width \dimen0\hss}}}
+
+% big-text pages: title slide and closing slide. #1 = big text, #2 = lines at bottom right
+\newcommand{\creampage}[2]{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north west,inner sep=0,align=left,text width=.7\paperwidth]
+      at ([shift={(10mm,-24mm)}]current page.north west) {\bigstyle #1};
+    \node[anchor=south east,inner sep=0,align=right]
+      at ([shift={(-10mm,10mm)}]current page.south east) {\small\color{body} #2};
+  \end{tikzpicture}}
+% title slide: small tracked line (\date) above the title
+\setbeamertemplate{title page}{%
+  \creampage{\inserttitle}{\insertauthor}%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=north west,inner sep=0]
+      at ([shift={(10mm,-12mm)}]current page.north west) {\kickerstyle\creamupper{\insertdate}};
+  \end{tikzpicture}}
+
+% ---------- helpers for slides ----------
+% \todo{what to write}: red placeholder, works in text and in math
+\newcommand{\todo}[1]{\ifmmode\text{\color{todo}[TODO: #1]}\else{\color{todo}[TODO: #1]}\fi}
+% \subhead{Text}: tan sub-heading above a block of text
+\newcommand{\subhead}[1]{{\color{tan}#1}\par\vskip 2mm}
+% \statement{Text}: one big sentence in the middle of the slide (hook, question, main idea)
+\newcommand{\statement}[1]{\vfill{\fontsize{26}{32}\selectfont\addfontfeature{LetterSpace=-1}\color{ink}#1\par}\vfill}
+% \fig{file}{caption}: centered plot with a one-sentence caption
+\newcommand{\fig}[2]{\begin{center}%
+  \includegraphics[height=.5\textheight,width=\linewidth,keepaspectratio]{#1}\par\vskip 1.5mm
+  {\footnotesize\itshape\color{tan}#2\par}\end{center}}
+% \stat{number}{label}: big accent number with a label (conclusions)
+\newcommand{\stat}[2]{\begin{center}{\fontsize{40}{44}\selectfont\color{tan}#1}\par\vskip 1mm{\small #2\par}\end{center}}
+% \insight{label}{text}: centered italic strip
+\newcommand{\insight}[2]{\par\vfill\centering{\color{tan}\itshape #1}\par\vskip 2mm{\itshape #2}\par\vfill}
+% white background for one frame: {\whiteslide \begin{frame}...\end{frame}}
+\newcommand{\whiteslide}{\setbeamercolor{background canvas}{bg=white}}
+% table header cell
+\newcommand{\thead}[1]{{\color{tan}\bfseries #1}}
+\endinput

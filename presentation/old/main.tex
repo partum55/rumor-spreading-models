@@ -1,0 +1,277 @@
+% Build:  make        (extracts the GIF frame, then latexmk -xelatex -outdir=build main.tex)
+% Skeleton of the 15-20 min talk. Everything marked \todo{...} (red) is for the team to fill in.
+% Layouts: \subhead, \statement, \fig, \stat, block, theorem/proof, tables (\th), \todo, {\whiteslide ...}.
+\documentclass[aspectratio=169,10pt]{beamer}
+\usepackage[english,ukrainian]{babel}
+\usetheme{cream}
+
+\title{Rumor\nl Spreading\nl Model}
+\author{Ruslan Dovhai\nl Maryna Ohinska\nl Nazar Mykhailyshchuk}
+\date{УКУ · Динамічні системи · 2026}
+\institute[Rumor Spreading Models]{}
+\hypersetup{pdftitle={Rumor Spreading Models in Social Networks},
+            pdfauthor={Ruslan Dovhai, Maryna Ohinska, Nazar Mykhailyshchuk}}
+
+\begin{document}
+
+\begin{frame}[plain,t]\titlepage\end{frame}
+
+% =====================================================================
+\section{Вступ}
+
+% 2. hook (1.5 min)
+\begin{frame}[c]{Навіщо це потрібно}
+  \statement{\todo{гачок: реальна чутка чи фейк і як швидко вона поширилась}}
+\end{frame}
+
+% 3. question (1 min)
+\begin{frame}{Що ми хочемо дізнатися}
+  \begin{columns}[t]
+    \column{.3\textwidth}\subhead{Скільки людей}   \todo{питання 1}
+    \column{.3\textwidth}\subhead{Як швидко}       \todo{питання 2}
+    \column{.3\textwidth}\subhead{Що впливає}      \todo{питання 3}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Модель}
+
+% 4. groups + interaction table (1.5 min)
+\begin{frame}{Групи ISS і зустрічі}
+  \begin{columns}[t]
+    \column{.38\textwidth}
+      \subhead{Групи}
+      \begin{itemize}
+        \item $I$: ще не чули чутку
+        \item $S$: розповідають
+        \item $R$: знають, але мовчать
+      \end{itemize}
+    \column{.58\textwidth}
+      \subhead{Зустрічі}
+      \begin{tabular}{@{}lll@{}}
+        \toprule
+        \thead{Зустріч} & \thead{Maki–Thompson} & \thead{Daley–Kendall}\\
+        \midrule
+        $S+I$ & \todo{}  & \todo{}\\
+        $S+S$ & \todo{}  & \todo{}\\
+        $S+R$ & \todo{}  & \todo{}\\
+        \bottomrule
+      \end{tabular}
+  \end{columns}
+\end{frame}
+
+% 5. mean-field derivation (2 min): equations left, assumptions right
+\begin{frame}{Mean-field рівняння}
+  \begin{columns}[c]
+    \column{.56\textwidth}
+      \[
+      \begin{aligned}
+        \dot I &= \todo{}\\
+        \dot S &= \todo{}\\
+        \dot R &= \todo{}
+      \end{aligned}
+      \]
+    \column{.4\textwidth}
+      \subhead{Припущення}
+      \begin{itemize}
+        \item \todo{однорідне змішування}
+        \item \todo{великий $N$}
+      \end{itemize}
+  \end{columns}
+\end{frame}
+
+% 6. dimensionless form (1 min): formula left, plot right
+\begin{frame}{Усе залежить від $\rho$}
+  \begin{columns}[c]
+    \column{.36\textwidth}
+      \[ \rho = \frac{\beta}{\alpha} \]
+      \todo{безрозмірна форма, один параметр}
+    \column{.6\textwidth}
+      \fig{../../figures/01_ode_time_series.png}{\todo{що видно на рисунку}}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Аналіз}
+
+% 7. first integral + phase portrait (2 min)
+\begin{frame}{Перший інтеграл і фазовий портрет}
+  \begin{columns}[c]
+    \column{.42\textwidth}
+      \begin{block}{Перший інтеграл}
+        \[ H(I,S) = \todo{} \]
+      \end{block}
+    \column{.54\textwidth}
+      \fig{../../figures/02_phase_portrait.png}{\todo{що видно на рисунку}}
+  \end{columns}
+\end{frame}
+
+% 8. equilibria, stability (1.5 min): theorem + comparison with SIR
+\begin{frame}{Рівноваги, стійкість, поріг}
+  \begin{theorem}[\todo{назва}]
+    \todo{твердження}
+  \end{theorem}
+  \begin{columns}[t]
+    \column{.46\textwidth}\subhead{Rumor (ISS)}\todo{чому порога немає}
+    \column{.46\textwidth}\subhead{SIR}        \todo{що там інакше}
+  \end{columns}
+\end{frame}
+
+% 9. R_inf and S_max (1.5 min)
+\begin{frame}{$R_\infty$ і $S_{\max}$}
+  \begin{columns}[c]
+    \column{.38\textwidth}
+      \[ R_\infty = \todo{} \]
+      \[ S_{\max} = \todo{} \]
+    \column{.58\textwidth}
+      \fig{../../figures/03_rho_sweep.png}{\todo{що видно на рисунку}}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Симуляції}
+
+% 10. Gillespie (1.5 min)
+\begin{frame}{Випадковий процес: Gillespie}
+  \begin{columns}[c]
+    \column{.48\textwidth}\fig{../../figures/06_final_size_hist.png}{\todo{підпис}}
+    \column{.48\textwidth}\fig{../../figures/07_spread_by_n.png}{\todo{підпис}}
+  \end{columns}
+\end{frame}
+
+% 11. networks (1.5 min)
+\begin{frame}{Мережі проти mean-field}
+  \begin{columns}[c]
+    \column{.6\textwidth}\fig{../../figures/08_network_final_sizes.png}{\todo{підпис}}
+    \column{.36\textwidth}\subhead{Висновок}\todo{що змінює структура мережі}
+  \end{columns}
+\end{frame}
+
+% 12. demo: one frame of the GIF + QR code + link
+\begin{frame}{Демо}
+  \begin{columns}[c]
+    \column{.62\textwidth}
+      \IfFileExists{build/demo-frame.png}{%
+        \includegraphics[width=\linewidth]{build/demo-frame.png}}{\todo{run make: it extracts the GIF frame}}
+    \column{.32\textwidth}
+      \centering
+      \qrcode[height=28mm]{https://rumor-spreading.partum55.me}\par\vskip 3mm
+      {\small\url{rumor-spreading.partum55.me}}
+  \end{columns}
+\end{frame}
+
+% 13. sensitivity analysis (1 min)
+\begin{frame}{Аналіз чутливості}
+  \begin{columns}[c]
+    \column{.48\textwidth}\fig{../../figures/04_elasticity.png}{\todo{підпис}}
+    \column{.48\textwidth}\fig{../../figures/14_sensitivity.png}{\todo{підпис}}
+  \end{columns}
+\end{frame}
+
+% 14. extensions (1.5 min)
+\begin{frame}{Розширення моделі}
+  \begin{columns}[t]
+    \column{.31\textwidth}\subhead{Забування}  \fig{../../figures/11_forgetting.png}{\todo{підпис}}
+    \column{.31\textwidth}\subhead{Prebunking} \fig{../../figures/12_prebunk.png}{\todo{підпис}}
+    \column{.31\textwidth}\subhead{Втручання}  \fig{../../figures/13_intervention.png}{\todo{підпис}}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{Висновки}
+
+% 15. practice and limits (1 min)
+\begin{frame}{Що це означає на практиці}
+  \begin{columns}[t]
+    \column{.46\textwidth}\subhead{Застосування}\todo{що можна зробити}
+    \column{.46\textwidth}\subhead{Обмеження}   \todo{чого модель не вміє}
+  \end{columns}
+\end{frame}
+
+% 16. conclusions: three numbers (0.5 min)
+\begin{frame}{Висновки}
+  \begin{columns}[t]
+    \column{.3\textwidth}\stat{{\color{todo}??}}{\todo{що воно означає}}
+    \column{.3\textwidth}\stat{{\color{todo}??}}{\todo{що воно означає}}
+    \column{.3\textwidth}\stat{{\color{todo}??}}{\todo{що воно означає}}
+  \end{columns}
+\end{frame}
+
+% 17. closing
+\begin{frame}[plain,t]
+  \creampage{Дякуємо\nl за увагу}{Питання?}
+\end{frame}
+
+% =====================================================================
+% Backup slides for the jury's questions; not counted in the progress bar.
+\appendix
+\compacttitletrue % shorter header: backup slides are denser
+\section{Запасні слайди}
+
+\begin{frame}{Виведення рівнянь Maki–Thompson}
+  \[
+  \begin{aligned}
+    \dot I &= \todo{}\\
+    \dot S &= \todo{}\\
+    \dot R &= \todo{}
+  \end{aligned}
+  \]
+\end{frame}
+
+\begin{frame}{Виведення рівнянь Daley–Kendall}
+  \[
+  \begin{aligned}
+    \dot I &= \todo{}\\
+    \dot S &= \todo{}\\
+    \dot R &= \todo{}
+  \end{aligned}
+  \]
+\end{frame}
+
+% proof revealed step by step with \pause (text from research/analytical_analysis.md, section 1)
+\begin{frame}{Доведення: перший інтеграл}
+  \begin{theorem}
+    $H(I,S) = S + \bigl(1 + \tfrac{1}{\rho}\bigr) I - \tfrac{1}{\rho}\ln I$ стала вздовж розв'язків системи
+    $I' = -\rho I S,\ S' = S\bigl((1+\rho)I - 1\bigr)$ з $I > 0$.
+  \end{theorem}
+  \pause
+  \begin{proof}
+    Ділимо друге рівняння на перше:
+    \[ \frac{dS}{dI} = \frac{S\bigl((1+\rho)I - 1\bigr)}{-\rho I S} = -\frac{1+\rho}{\rho} + \frac{1}{\rho I}. \]
+    \pause
+    Права частина залежить лише від $I$, тож інтегруємо:
+    \[ S = -\Bigl(1 + \frac{1}{\rho}\Bigr) I + \frac{1}{\rho}\ln I + C \;\Rightarrow\; C = H(I,S). \]
+    \pause
+    Перевірка напряму, без ділення на $S$ (тож працює і при $S = 0$):
+    \[ H' = S' + \Bigl(1 + \frac{1}{\rho}\Bigr) I' - \frac{1}{\rho}\frac{I'}{I}
+         = S\bigl((1+\rho)I - 1\bigr) - (1+\rho) I S + S = 0. \]
+  \end{proof}
+\end{frame}
+
+\begin{frame}{Доведення: рівняння для $R_\infty$}
+  \begin{theorem}
+    $R_\infty$ \todo{є коренем рівняння}.
+  \end{theorem}
+  \pause
+  \begin{proof}
+    \todo{кроки доведення}
+  \end{proof}
+\end{frame}
+
+\begin{frame}{Монте-Карло проти ODE}
+  \fig{../../figures/05_mc_vs_ode.png}{\todo{підпис}}
+\end{frame}
+
+\begin{frame}{Збіжність по $N$}
+  \fig{../../figures/09_kurtz.png}{\todo{підпис}}
+\end{frame}
+
+\begin{frame}{Раннє згасання}
+  \fig{../../figures/10_early_extinction.png}{\todo{підпис}}
+\end{frame}
+
+\begin{frame}{Мережі: $R_\infty(\rho)$}
+  \fig{../../figures/16_network_rho_sweep.png}{\todo{підпис}}
+\end{frame}
+
+\end{document}

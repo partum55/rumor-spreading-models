@@ -5,6 +5,8 @@
 > [!IMPORTANT]
 > Демо: <kbd><a href="https://rumor-spreading.partum55.me">rumor-spreading.partum55.me</a></kbd>
 
+> Презентація: <kbd><a href="https://canva.link/8t8b04dk368r2uv">canva.link</a></kbd>
+
 ![Чутка розходиться мережею](figures/15_rumor_spread.gif)
 
 *Симуляція Maki–Thompson на мережі: сині ще не чули, помаранчеві розповідають, зелені знають, але мовчать.*

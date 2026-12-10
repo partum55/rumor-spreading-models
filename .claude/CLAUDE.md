@@ -21,7 +21,7 @@ Defense is a 15–20 min talk. Everything we produce should fit into that story.
 - `theory/talk.md` — plan of the 12-min theory part of the talk: definitions, statements, one-line proof ideas, what to say.
 - `src/rumor_spreading_models/` — `models/`, `simulation/` (ODE, Gillespie, Monte Carlo), `analysis/`, `visualization/`.
 - `tests/` — pytest.
-- `presentation/` — Beamer slides (`main.tex`, build: `latexmk -xelatex main.tex`), figures come from `../figures/`.
+- `presentation/` — Beamer slides (`main.tex`, build: `latexmk -xelatex main.tex`), figures come from `../figures/`. `presentation/old/` holds the earlier cream-theme skeleton (`make` there).
 
 ## Commands
 
