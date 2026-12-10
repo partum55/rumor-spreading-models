@@ -24,7 +24,8 @@
 \newcommand{\Sp}{{\color{cS}\mathbf{S}}}
 \newcommand{\R}{{\color{cR}\mathbf{R}}}
 \newcommand{\say}[1]{\vfill{\color{mute}\small\itshape #1}}
-\newcommand{\means}[1]{\par{\small\color{cR}\textbf{Тобто:} #1}\par}
+\setbeamercolor{block body example}{fg=black,bg=cR!15}
+\newcommand{\means}[1]{\begin{exampleblock}{}\small\textbf{Тобто:} #1\end{exampleblock}}
 \newcommand{\src}[1]{{\color{mute}\scriptsize #1}}
 
 \title[Rumor Spreading Models]{Rumor Spreading Models in Social Networks}
@@ -150,17 +151,21 @@
       Старт: один поширювач, $s_0 = 1/N$, $r_0 = 0$.
     \end{column}
     \begin{column}{0.52\textwidth}
-      \footnotesize $S \to X$: «S дзвонить X», $\Delta = (\Delta n_I, \Delta n_S, \Delta n_R)$\par\smallskip
+      \footnotesize $X \to Y$: «X дзвонить Y»; пара після розмови (хто дзвонив, кому); $\Delta = (\Delta n_I, \Delta n_S, \Delta n_R)$\par\smallskip
       \begin{tabular}{lll}
         \toprule
         & Maki--Thompson & Daley--Kendall \\
         \midrule
-        $S \to I$ & $S{+}I \to S{+}S$ & $S{+}I \to S{+}S$ \\
+        $S \to I$ & $(S, S)$ & $(S, S)$ \\
                   & $(-1,+1,0)$ & $(-1,+1,0)$ \\
-        $S \to S$ & $S{+}S \to R{+}S$ & $S{+}S \to R{+}R$ \\
+        $S \to S$ & $(R, S)$ & $(R, R)$ \\
                   & $(0,-1,+1)$ & $(0,-2,+2)$ \\
-        $S \to R$ & $S{+}R \to R{+}R$ & $S{+}R \to R{+}R$ \\
+        $S \to R$ & $(R, R)$ & $(R, R)$ \\
                   & $(0,-1,+1)$ & $(0,-1,+1)$ \\
+        $I \to S$ & нічого & $(S, S)$ \\
+                  &  & $(-1,+1,0)$ \\
+        $R \to S$ & нічого & $(R, R)$ \\
+                  &  & $(0,-1,+1)$ \\
         \bottomrule
       \end{tabular}\par\smallskip
       Припущення: усі говорять з усіма (homogeneous mixing), $N$ велике.
@@ -172,12 +177,12 @@
   \small
   Поширювач дзвонить конкретній людині $I$ з інтенсивністю $\beta/N$, людині $S$ чи $R$ з інтенсивністю $\alpha/N$:
   \begin{center}
-  \begin{tabular}{lccc}
+  \begin{tabular}{lcccc}
     \toprule
-    Розмова (MT) & Інтенсивність & $\Delta n_I$ & $\Delta n_S$ \\
+    Розмова (MT) & Інтенсивність & $\Delta n_I$ & $\Delta n_S$ & $\Delta n_R$ \\
     \midrule
-    $S$ дзвонить $I$ & $\frac{\beta}{N} n_S n_I$ & $-1$ & $+1$ \\
-    $S$ дзвонить $S$ або $R$ & $\frac{\alpha}{N} n_S (n_S + n_R)$ & $0$ & $-1$ \\
+    $S$ дзвонить $I$ & $\frac{\beta}{N} n_S n_I$ & $-1$ & $+1$ & $0$ \\
+    $S$ дзвонить $S$ або $R$ & $\frac{\alpha}{N} n_S (n_S + n_R)$ & $0$ & $-1$ & $+1$ \\
     \bottomrule
   \end{tabular}
   \end{center}
@@ -194,11 +199,10 @@
     Якщо $x(t)$ розв'язує (MT), то $y(t) = x(2t)$ розв'язує (DK) з тим самим стартом.
   \end{alertblock}
   {\small Ідея: права частина (DK) удвічі більша, а $\dot y(t) = 2\dot x(2t)$.}
-  \begin{alertblock}{Коректність}
+  \begin{alertblock}{}
     Розв'язок (MT) існує для всіх $t \ge 0$, єдиний, $I + S + R = 1$, усі частки в $[0,1]$.
   \end{alertblock}
   {\small Ідея: сума рівнянь $= 0$; $I(t) = I_0 e^{-\beta\int S}$ і $S(t) = s_0 e^{\int(\dots)}$ додатні.}
-  \means{частки не виходять за $[0,1]$, і історія чутки визначена однозначно.}
   \say{Пік і фінальний розмір у DK і MT однакові. Далі все для MT.}
 \end{frame}
 
@@ -212,6 +216,19 @@
   \end{alertblock}
   {\small Ідея: $dS/dI = S'/I'$ залежить лише від $I$. Властивості: $h'' > 0$, мінімум в $I_p$, $h \to +\infty$ при $I \to 0$.}
   \say{Систему не треба розв'язувати в часі: пік і фінал виходять з однієї кривої.}
+\end{frame}
+
+\begin{frame}{Звідки береться $H$}
+  \small
+  \textbf{1. Прибираємо час.} $I$ строго спадає, тому на траєкторії $S$ є функцією від $I$, і $S' = \frac{dS}{dI}\,I'$:
+  $$\frac{dS}{dI} = \frac{S'}{I'} = \frac{S\big((1+\rho)I - 1\big)}{-\rho I S}.$$
+  \textbf{2. Скорочуємо $S > 0$ і ділимо почленно:} права частина залежить лише від $I$,
+  $$\frac{dS}{dI} = -\frac{1+\rho}{\rho} + \frac{1}{\rho I}.$$
+  \textbf{3. Інтегруємо по $I$:}
+  $$S = -\Big(1+\frac1\rho\Big)I + \frac1\rho\ln I + C.$$
+  \textbf{4. Переносимо все ліворуч:}
+  $$\underbrace{S + \Big(1+\frac1\rho\Big)I - \frac1\rho\ln I}_{H(I,S)} = C = H_0 = s_0 + h(I_0).$$
+  Перевірка: $\frac{dH}{d\tau} = h'(I)\,I' + S' = \Big(1 + \frac1\rho - \frac{1}{\rho I}\Big)(-\rho I S) + S\big((1+\rho)I - 1\big) = 0$.
 \end{frame}
 
 \begin{frame}{Як виглядає розв'язок}
@@ -330,51 +347,62 @@
   \end{columns}
 \end{frame}
 
-\begin{frame}{Мережі: heterogeneous mean-field (П6)}
-  \small
-  Граф знайомств: степінь $k$ = кількість сусідів, $P(k)$ = частка людей зі степенем $k$, $\langle k\rangle = \sum_k kP(k)$. Поширювач дзвонить лише випадковому сусіду.
-  \begin{block}{Означення}
-    Mean-field окремо для кожного степеня: $i_k, s_k, r_k$ = частки серед людей з $k$ сусідами. Сусід має степінь $k'$ з імовірністю $k'P(k')/\langle k\rangle$; $\Theta_S, \Theta_R$ = ймовірність, що сусід є $S$, $R$.
-  \end{block}
-  \begin{equation*}
-    \dot i_k = -\frac{\beta k}{\langle k\rangle}\, i_k S,\qquad
-    \dot s_k = \frac{\beta k}{\langle k\rangle}\, i_k S - \alpha s_k(\Theta_S+\Theta_R),\qquad
-    \dot r_k = \alpha s_k(\Theta_S+\Theta_R) \tag{3}
-  \end{equation*}
-  Ідея: необізнаний з $k$ сусідами чує з інтенсивністю $k\sum_{k'}\frac{k'P(k')}{\langle k\rangle}s_{k'}\frac{\beta}{k'} = \frac{\beta k}{\langle k\rangle}S$.
-  \begin{alertblock}{Регулярний граф}
-    Якщо в усіх однаковий степінь, то $k = \langle k\rangle$, $\Theta_S = S$, $\Theta_R = R$, і (3) збігається з (MT).
-  \end{alertblock}
-  \means{розкид кількості знайомих сам не пояснює розрив; винні кореляції: хто розповів поширювачу, той його сусід і вже знає.}
+\begin{frame}{Мережі (П6)}
+  Люди говорять лише із сусідами в графі. $k$ = кількість сусідів.\par\bigskip
+  \begin{itemize}
+    \item Mean-field окремо для кожного $k$. Якщо в усіх однакове $k$, рівняння збігаються з (MT).
+    \item Серед людей з $k$ сусідами не почують $e^{-ck}$: хаби дізнаються майже напевно.
+    \item Чутка може згаснути біля джерела з імовірністю $\sim q^2$, $q = \frac{1}{1+\rho(k-1)}$, незалежно від $N$.
+  \end{itemize}
+  \say{Поруч з поширювачем швидко опиняються ті, хто вже знає, тому в мережі чутку чує менше людей.}
 \end{frame}
 
-\begin{frame}{Мережі: хто не почує і раннє згасання}
-  \small
-  \begin{alertblock}{Хто не почує}
-    Серед людей з $k$ сусідами (при $i_k(0) \approx 1$):
-    $$i_{k,\infty} = e^{-ck},\qquad c = \frac{\beta}{\langle k\rangle}\int_0^\infty S\,dt.$$
-  \end{alertblock}
-  {\small Ідея: рівняння для $i_k$ лінійне, $i_k(t) = i_k(0)\exp\big(-\frac{\beta k}{\langle k\rangle}\int_0^t S\big)$.}
-  \means{хаби дізнаються майже напевно, чутка оминає людей з малою кількістю зв'язків (BA, $\rho = 5$: серед людей з 5 сусідами не почули 15.3\%).}
-  \medskip
-  \begin{alertblock}{Раннє згасання}
-    Після першої передачі двоє поширювачів знають одне одного. Поширювач замовкає, нікому не розповівши, з імовірністю $q = \frac{1}{1+\rho(k-1)}$; чутка згасає з імовірністю $\sim q^2$, без $N$.
-  \end{alertblock}
-  \means{на мережі чутка може згаснути біля джерела, і більша мережа не рятує: ER 1--2\%, BA 2.5--3.5\%, малий світ 12--13\% ($N = 500$--2000).}
-\end{frame}
-
-\begin{frame}{Мережі: що дають симуляції}
+\begin{frame}{Мережі: симуляції}
   \begin{columns}[T]
     \begin{column}{0.5\textwidth}
-      \includegraphics[width=\linewidth]{08_network_final_sizes.png}\par
-      {\scriptsize\color{mute}$\rho = 1$, $N = 1000$: без мережі 80.1\%, ER 67.1\%, малий світ 56.7\%, BA 49.1\%.}
+      \includegraphics[width=\linewidth]{08_network_final_sizes.png}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \includegraphics[width=\linewidth]{16_network_rho_sweep.png}\par
-      {\scriptsize\color{mute}Частка, що дізналась, від $\rho$. При $\rho = 0.5$ на малому світі 3.9\% проти 58\%.}
+      \includegraphics[width=\linewidth]{16_network_rho_sweep.png}
     \end{column}
   \end{columns}
-  \say{Mean-field дає верхню оцінку: у соцмережі чутка охоплює помітно менше, найбільше розрив для слабкої чутки.}
+  \medskip
+  \centering $\rho = 1$: без мережі 80\%, ER 67\%, малий світ 57\%, BA 49\%.
+\end{frame}
+
+\begin{frame}{Втручання після піку майже не допомагає}
+  \centering
+  \includegraphics[height=0.5\textheight]{13_intervention.png}\par\medskip
+  \raggedright
+  $\rho = 3$, у момент $t_c$ збільшуємо $\alpha$ вчетверо. Одразу: дізнаються 71\%, без втручання 98\%.
+  \begin{alertblock}{}
+    Вікно закривається разом із піком ($t_{\text{peak}} = 2.81$).
+  \end{alertblock}
+  \say{Тому Community Notes і дають лише 14.9\% для всієї системи: нотатки з'являються після піку.}
+\end{frame}
+
+\begin{frame}{Prebunking і забування}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Prebunking.} Частку $p$ попередили заздалегідь, $R(0) = p$. Чутка не росте, якщо
+      \[ p \ge p^* = \frac{\rho}{1+\rho}. \]
+      \begin{center}
+        \begin{tabular}{lccc}
+          $\rho$ & 1 & 2 & 4 \\ \hline
+          $p^*$ & 50\% & 67\% & 80\%
+        \end{tabular}
+      \end{center}
+      \say{Частковий теж допомагає: $\rho = 2$, $p = 0.5$ дає 29.7\% замість 94.0\%.}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Забування.} Поширювач сам стає стримувачем зі швидкістю $\delta$:
+      \[ S' = S\big((1+\rho)I - 1 - d\big),\quad d = \delta/\alpha. \]
+      \begin{alertblock}{}
+        Чутка росте лише при $\beta > \delta$.
+      \end{alertblock}
+      \say{Порогу в базовій моделі немає. Він з'являється, щойно люди починають забувати.}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 % =====================================================================
@@ -385,16 +413,7 @@
   \centering
   \vfill
   {\Large\href{https://rumor-spreading.partum55.me}{\color{cI}rumor-spreading.partum55.me}}\par
-  \vspace{1.5em}
-  \begin{minipage}{0.7\textwidth}
-    \begin{itemize}
-      \item Змінюємо $\rho$: як ростуть пік і фінальний розмір.
-      \item Випадкові запуски проти рівнянь при різних $N$.
-      \item Та сама чутка на різних мережах.
-    \end{itemize}
-  \end{minipage}
   \vfill
-  \src{Python у браузері (Pyodide), той самий код, що дав усі числа в доповіді.}
 \end{frame}
 
 % =====================================================================
