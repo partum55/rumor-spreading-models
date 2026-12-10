@@ -25,6 +25,9 @@
 \newcommand{\R}{{\color{cR}\mathbf{R}}}
 \newcommand{\say}[1]{\vfill{\color{mute}\small\itshape #1}}
 \setbeamercolor{block body example}{fg=black,bg=cR!15}
+\setbeamercolor{alerted text}{fg=primary}
+\setbeamercolor{block title alerted}{fg=white,bg=primary}
+\setbeamercolor{block body alerted}{fg=black,bg=primary!8}
 \newcommand{\means}[1]{\begin{exampleblock}{}\small\textbf{Тобто:} #1\end{exampleblock}}
 \newcommand{\src}[1]{{\color{mute}\scriptsize #1}}
 
@@ -282,7 +285,6 @@
       \begin{alertblock}{Фінальний розмір}
         $R_\infty$: єдиний корінь на $(0,1)$
         $$R_\infty = 1 - e^{-(1+\rho)R_\infty}$$
-        Явно: $R_\infty = 1 + \frac{W_0(-(1+\rho)e^{-(1+\rho)})}{1+\rho}$
       \end{alertblock}
     \end{column}
     \begin{column}{0.48\textwidth}
@@ -309,7 +311,7 @@
   \begin{alertblock}{}
     $$\frac{dR_\infty}{d\rho} = \frac{R_\infty(1-R_\infty)}{1 - (1+\rho)(1-R_\infty)} > 0,\qquad \frac{dS_{\max}}{d\rho} > 0$$
   \end{alertblock}
-  {\small Ідея: теорема про неявну функцію; знаменник $> 0$, бо $I_\infty < I_p$.}\par\medskip
+  {\small Диференціюємо $R_\infty = 1 - e^{-(1+\rho)R_\infty}$ по $\rho$, $e^{-(1+\rho)R_\infty} = 1 - R_\infty$:\ \ $R_\infty' = (1-R_\infty)\big(R_\infty + (1+\rho)R_\infty'\big)$, звідси формула. Знаменник $> 0$: наприкінці $S$ спадає до 0, а $S$ спадає лише при $I < I_p = \frac{1}{1+\rho}$.}\par\medskip
   \begin{columns}[c]
     \begin{column}{0.5\textwidth}
       \small Еластичність $\varepsilon = \frac{\rho}{R_\infty}\frac{dR_\infty}{d\rho}$: на скільки \% зміниться $R_\infty$, якщо $\rho$ зміниться на 1\%.\par\smallskip
@@ -322,7 +324,7 @@
       \end{tabular}
     \end{column}
     \begin{column}{0.45\textwidth}
-      \includegraphics[height=0.33\textheight]{04_elasticity.png}
+      \includegraphics[height=0.3\textheight]{04_elasticity.png}
     \end{column}
   \end{columns}
   \say{Слабку чутку гальмують малі зміни, сильну лише великі.}
@@ -347,28 +349,53 @@
   \end{columns}
 \end{frame}
 
-\begin{frame}{Мережі (П6)}
-  Люди говорять лише із сусідами в графі. $k$ = кількість сусідів.\par\bigskip
-  \begin{itemize}
-    \item Mean-field окремо для кожного $k$. Якщо в усіх однакове $k$, рівняння збігаються з (MT).
-    \item Серед людей з $k$ сусідами не почують $e^{-ck}$: хаби дізнаються майже напевно.
-    \item Чутка може згаснути біля джерела з імовірністю $\sim q^2$, $q = \frac{1}{1+\rho(k-1)}$, незалежно від $N$.
-  \end{itemize}
-  \say{Поруч з поширювачем швидко опиняються ті, хто вже знає, тому в мережі чутку чує менше людей.}
+\begin{frame}{Мережі: heterogeneous mean-field (П6)}
+  \small
+  Граф знайомств: степінь $k$ = кількість сусідів, $P(k)$ = частка людей зі степенем $k$, $\langle k\rangle = \sum_k kP(k)$. Поширювач дзвонить лише випадковому сусіду.
+  \begin{block}{Означення}
+    Mean-field окремо для кожного степеня: $i_k, s_k, r_k$ = частки серед людей з $k$ сусідами. Сусід має степінь $k'$ з імовірністю $k'P(k')/\langle k\rangle$; $\Theta_S, \Theta_R$ = ймовірність, що сусід є $S$, $R$.
+  \end{block}
+  \begin{equation*}
+    \dot i_k = -\frac{\beta k}{\langle k\rangle}\, i_k S,\qquad
+    \dot s_k = \frac{\beta k}{\langle k\rangle}\, i_k S - \alpha s_k(\Theta_S+\Theta_R),\qquad
+    \dot r_k = \alpha s_k(\Theta_S+\Theta_R) \tag{3}
+  \end{equation*}
+  Ідея: необізнаний з $k$ сусідами чує з інтенсивністю $k\sum_{k'}\frac{k'P(k')}{\langle k\rangle}s_{k'}\frac{\beta}{k'} = \frac{\beta k}{\langle k\rangle}S$.
+  \means{людина з $k$ сусідами чує чутку в $k/\langle k\rangle$ разів частіше за середню, тому люди з багатьма зв'язками дізнаються першими.}
 \end{frame}
 
-\begin{frame}{Мережі: симуляції}
+\begin{frame}{Мережі: хто не почує}
+  \begin{alertblock}{Хто не почує}
+    Серед людей з $k$ сусідами (при $i_k(0) \approx 1$):
+    \[ i_{k,\infty} = e^{-ck},\qquad c = \tfrac{\beta}{\langle k\rangle}\textstyle\int_0^\infty S\,dt. \]
+  \end{alertblock}
+  Ідея: рівняння для $i_k$ лінійне, $i_k(t) = i_k(0)\exp\big(-\frac{\beta k}{\langle k\rangle}\int_0^t S\big)$.
+  \means{хаби дізнаються майже напевно, чутка оминає людей з малою кількістю зв'язків (BA, $\rho = 5$: серед людей з 5 сусідами не почули 15.3\%).}
+\end{frame}
+
+\begin{frame}{Мережі: раннє згасання}
+  \begin{alertblock}{Раннє згасання}
+    $A$ розповів сусіду $B$. Тепер у кожного з них серед $k$ сусідів є один, хто вже знає чутку: у $A$ це $B$, у $B$ це $A$. $B$ замовкне, нікому не розповівши, якщо подзвонить $A$ раніше, ніж комусь із $k-1$ інших:
+    \[ q = \frac{\alpha}{\alpha + \beta(k-1)} = \frac{1}{1+\rho(k-1)}. \]
+    Якщо так станеться з обома, чутка згасне: ймовірність $\sim q^2$, і $N$ сюди не входить.
+  \end{alertblock}
+  \means{у симуляціях на різних мережах чутка згасла біля джерела до 13\% запусків, незалежно від розміру популяції.}
+\end{frame}
+
+\begin{frame}{Мережі: що дають симуляції}
   \begin{columns}[T]
     \begin{column}{0.5\textwidth}
-      \includegraphics[width=\linewidth]{08_network_final_sizes.png}
+      \includegraphics[width=\linewidth]{08_network_final_sizes.png}\par
+      {\scriptsize\color{mute}$\rho = 1$, $N = 1000$: без мережі 80.1\%, ER 67.1\%, малий світ 56.7\%, BA 49.1\%.}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \includegraphics[width=\linewidth]{16_network_rho_sweep.png}
+      \includegraphics[width=\linewidth]{16_network_rho_sweep.png}\par
+      {\scriptsize\color{mute}Частка, що дізналась, від $\rho$. При $\rho = 0.5$ на малому світі 3.9\% проти 58\%.}
     \end{column}
   \end{columns}
-  \medskip
-  \centering $\rho = 1$: без мережі 80\%, ER 67\%, малий світ 57\%, BA 49\%.
+  \say{Mean-field дає верхню оцінку: у соцмережі чутка охоплює помітно менше, найбільше розрив для слабкої чутки.}
 \end{frame}
+
 
 \begin{frame}{Втручання після піку майже не допомагає}
   \centering
@@ -424,24 +451,21 @@
   \begin{columns}[T]
     \begin{column}{0.5\textwidth}
       \textbf{Математика}
-      \begin{itemize}\small
-        \item DK і MT мають ті самі рівняння з точністю до часу $t \mapsto 2t$.
-        \item Перший інтеграл $H$ дає траєкторії, пік і фінал явно.
-        \item Рівноваги негіперболічні, стійкість доведено через $H$.
+      \begin{itemize}
+        \item DK = MT з часом $t \mapsto 2t$.
+        \item Усе визначає $\rho = \beta/\alpha$.
         \item Порогу немає, на відміну від SIR.
-        \item Усе залежить лише від $\rho$; $R_\infty$ і $S_{\max}$ ростуть з $\rho$.
-        \item Mean-field точний при $N \to \infty$ (Kurtz).
-        \item На мережі: на регулярному графі те саме, що (MT); не почують $e^{-ck}$; раннє згасання $\sim q^2$.
+        \item Mean-field точний при $N \to \infty$.
+        \item Мережа зменшує охоплення.
       \end{itemize}
     \end{column}
     \begin{column}{0.48\textwidth}
-      \textbf{Що це означає на практиці}
-      \begin{itemize}\small
-        \item Будь-яка чутка спочатку росте: чекати, що згасне сама, не можна.
-        \item Але всіх вона не охопить: при $\rho = 1$ не почують 20\%.
-        \item Знижувати $\rho$ ефективно, поки чутка слабка ($\varepsilon = 0.56$ проти $0.01$).
-        \item Реальна мережа стримує чутку: mean-field є песимістичною оцінкою ризику.
-        \item Хаби дізнаються першими, їх варто попереджати насамперед.
+      \textbf{На практиці}
+      \begin{itemize}
+        \item Сама чутка не згасне.
+        \item Але всіх не охопить: при $\rho = 1$ 20\% не почують.
+        \item Втручатись треба до піку.
+        \item Хабів попереджати першими.
       \end{itemize}
     \end{column}
   \end{columns}
