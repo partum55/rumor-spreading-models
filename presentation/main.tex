@@ -221,19 +221,6 @@
   \say{Систему не треба розв'язувати в часі: пік і фінал виходять з однієї кривої.}
 \end{frame}
 
-\begin{frame}{Звідки береться $H$}
-  \small
-  \textbf{1. Прибираємо час.} $I$ строго спадає, тому на траєкторії $S$ є функцією від $I$, і $S' = \frac{dS}{dI}\,I'$:
-  $$\frac{dS}{dI} = \frac{S'}{I'} = \frac{S\big((1+\rho)I - 1\big)}{-\rho I S}.$$
-  \textbf{2. Скорочуємо $S > 0$ і ділимо почленно:} права частина залежить лише від $I$,
-  $$\frac{dS}{dI} = -\frac{1+\rho}{\rho} + \frac{1}{\rho I}.$$
-  \textbf{3. Інтегруємо по $I$:}
-  $$S = -\Big(1+\frac1\rho\Big)I + \frac1\rho\ln I + C.$$
-  \textbf{4. Переносимо все ліворуч:}
-  $$\underbrace{S + \Big(1+\frac1\rho\Big)I - \frac1\rho\ln I}_{H(I,S)} = C = H_0 = s_0 + h(I_0).$$
-  Перевірка: $\frac{dH}{d\tau} = h'(I)\,I' + S' = \Big(1 + \frac1\rho - \frac{1}{\rho I}\Big)(-\rho I S) + S\big((1+\rho)I - 1\big) = 0$.
-\end{frame}
-
 \begin{frame}{Як виглядає розв'язок}
   \centering
   \includegraphics[height=0.62\textheight]{01_ode_time_series.png}\par
