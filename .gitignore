@@ -247,3 +247,4 @@ presentation/**/*.toc
 presentation/**/*.fls
 presentation/**/*.fdb_latexmk
 presentation/**/*.xdv
+!presentation/main.pdf
