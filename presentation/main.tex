@@ -333,7 +333,7 @@
   \begin{columns}[T]
     \begin{column}{0.5\textwidth}
       \small
-      Насправді $(n_I, n_S, n_R)$ змінюється стрибками (марківський ланцюг). Симулюємо точно алгоритмом Gillespie.
+      Симулюємо алгоритмом Gillespie.
       \begin{alertblock}{Теорема (Kurtz, 1970)}
         При $N \to \infty$ частки збігаються до розв'язку (MT), відхилення $\sim 1/\sqrt N$.
       \end{alertblock}
@@ -360,7 +360,7 @@
     \dot r_k = \alpha s_k(\Theta_S+\Theta_R) \tag{3}
   \end{equation*}
   Ідея: необізнаний з $k$ сусідами чує з інтенсивністю $k\sum_{k'}\frac{k'P(k')}{\langle k\rangle}s_{k'}\frac{\beta}{k'} = \frac{\beta k}{\langle k\rangle}S$.
-  \means{людина з $k$ сусідами чує чутку в $k/\langle k\rangle$ разів частіше за середню, тому люди з багатьма зв'язками дізнаються першими.}
+  \means{людина з $k$ сусідами чує чутку в $k/\langle k\rangle$ разів швидше за середню людину, тому люди з багатьма зв'язками дізнаються першими.}
 \end{frame}
 
 \begin{frame}{Мережі: хто не почує}
@@ -438,6 +438,7 @@
 \begin{frame}{Демо}
   \centering
   \vfill
+  \includegraphics[height=0.5\textheight]{logos/qr-demo.png}\par\medskip
   {\Large\href{https://rumor-spreading.partum55.me}{\color{cI}rumor-spreading.partum55.me}}\par
   \vfill
 \end{frame}
